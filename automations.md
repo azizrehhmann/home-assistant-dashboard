@@ -105,7 +105,7 @@ Scripts: `script.robot_clean_selected_rooms` (rooms from `input_boolean.robot_ro
 | **Lights · shift warmth when the time of day changes** (`lights_time_of_day_drift`) | `sensor.light_mode` changes | At least one of those bulbs is on in white (colour-temp) mode | Their colour temperature moves to the new mode's kelvin over 60 s. Brightness and coloured lights are left alone. |
 | **Lights · bedside lamps share brightness and colour** (`bedside_lamps_mirror`) | State or attribute change on `light.bedside_lamp` or `light.bedside_lamp_2` | Changed lamp is on; change came from a person or device (prevents loops) | After 1.5 s, the other lamp copies brightness and colour (white or xy) if it is on and differs. A lamp just switched on takes the other lamp's setting. On/off stays independent. |
 
-**Scenes** (`ha/packages/scenes.yaml`): Morning, Focus (Studio light 100 %, lamp 80 %, 4000 K), Movie (living-room ceiling lights off, lamp 20 %, `light.tv_lights` 60 %), Night (everything off except both bedside lamps at 30 % / 2200 K).
+**Scenes** (`ha/packages/scenes.yaml`): Morning (bedroom ceiling off; both bedside lamps 60 %, kitchen and hallway 80 %, all 3000 K), Focus (Studio light 100 %, lamp 80 %, 4000 K), Movie (living-room ceiling, lamp and hallway off; `light.tv_lights` 100 %, colour left as is), Night (every light off, bedside lamps included).
 
 ## 8. Vacation mode (`ha/packages/vacation.yaml`, `ha/packages/vacation_automations.yaml`)
 

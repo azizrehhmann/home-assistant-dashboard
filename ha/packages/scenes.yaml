@@ -4,9 +4,11 @@ scene:
     id: morning
     icon: mdi:weather-sunny
     entities:
-      light.bedroom_ceiling: {state: "on", brightness_pct: 60, color_temp_kelvin: 4000}
-      light.bedside_lamp: {state: "on", brightness_pct: 80, color_temp_kelvin: 4000}
-      light.kitchen_ceiling: {state: "on", brightness_pct: 100, color_temp_kelvin: 4000}
+      light.bedroom_ceiling: "off"
+      light.bedside_lamp: {state: "on", brightness_pct: 60, color_temp_kelvin: 3000}
+      light.bedside_lamp_2: {state: "on", brightness_pct: 60, color_temp_kelvin: 3000}
+      light.kitchen_ceiling: {state: "on", brightness_pct: 80, color_temp_kelvin: 3000}
+      light.hallway_light: {state: "on", brightness_pct: 80, color_temp_kelvin: 3000}
   - name: Focus
     id: focus
     icon: mdi:target
@@ -19,20 +21,23 @@ scene:
     entities:
       light.living_room_light_1: "off"
       light.living_room_light_2: "off"
-      light.living_room_lamp: {state: "on", brightness_pct: 20}
-      light.tv_lights: {state: "on", brightness_pct: 60}
+      light.living_room_lamp: "off"
+      light.hallway_light: "off"
+      # no colour here on purpose: the TV lights keep whatever colour was last set
+      light.tv_lights: {state: "on", brightness_pct: 100}
   - name: Night
     id: night
     icon: mdi:weather-night
     entities:
       light.bedroom_ceiling: "off"
-      light.bedside_lamp: {state: "on", brightness_pct: 30, color_temp_kelvin: 2200}
-      light.bedside_lamp_2: {state: "on", brightness_pct: 30, color_temp_kelvin: 2200}
+      light.bedside_lamp: "off"
+      light.bedside_lamp_2: "off"
       light.living_room_light_1: "off"
       light.living_room_light_2: "off"
       light.living_room_lamp: "off"
       light.tv_lights: "off"
       light.kitchen_ceiling: "off"
+      light.hallway_light: "off"
       light.studio_lamp: "off"
       light.studio_light: "off"
       light.balcony_lights: "off"
