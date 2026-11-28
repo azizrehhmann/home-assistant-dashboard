@@ -26,8 +26,8 @@
 - id: wake_up_light
   alias: Schedule · weekday wake-up light
   description: 20 minutes before the wake-up time (weekday time Mon-Fri, weekend time
-    Sat-Sun) the bedside lamps fade up slowly from a dim warm glow; after the fade the
-    bathroom heats to 22 C for an hour.
+    Sat-Sun) the bedside lamps fade up slowly from a dim warm glow; after the fade
+    the bathroom heats to 22 C for an hour.
   triggers:
   - trigger: time
     at:
@@ -284,8 +284,8 @@
       target:
         entity_id: '{% if is_state(''binary_sensor.studio_presence'',''on'') %}notify.echo_studio_speak
           {% elif is_state(''binary_sensor.kitchen_motion'',''on'') or is_state(''binary_sensor.echo_kitchen_presence'',''on'')
-          %}notify.echo_kitchen_speak {% else %}notify.echo_living_room_speak{%
-          endif %}
+          %}notify.echo_kitchen_speak {% else %}notify.echo_living_room_speak{% endif
+          %}
 
           '
       data:
@@ -293,8 +293,8 @@
 - id: leave_home
   alias: Presence · everyone left
   description: 'Five minutes after everyone left: all lights and the rice cooker off.
-    Door warnings come from the leaving check. Also turns the TV off through the
-    living-room Echo (Alexa text command; a failure never blocks the rest).'
+    Door warnings come from the leaving check. Also turns the TV off through the living-room
+    Echo (Alexa text command; a failure never blocks the rest).'
   triggers:
   - trigger: state
     entity_id: zone.home
@@ -318,19 +318,23 @@
     at most). If the home was empty and it is dark: living-room lamp, hallway light
     and bedside lamps on at the time-of-day values. Between 07:00 and 23:00 the kitchen
     Echo greets them by name; if both arrive together (within 2 min) they get one
-    joint greeting.'
-  mode: single
-  max_exceeded: silent
+    joint greeting. The kitchen Echo is woken with a silent message first (it drops
+    the first message after a quiet spell), and the greeting plays at least at 80%
+    volume, then the volume goes back.'
   triggers:
   - trigger: state
     entity_id: person.muhammad_aziz_ur_rehman
     to: home
-    not_from: [unknown, unavailable]
+    not_from:
+    - unknown
+    - unavailable
     id: aziz
   - trigger: state
     entity_id: person.wifey
     to: home
-    not_from: [unknown, unavailable]
+    not_from:
+    - unknown
+    - unavailable
     id: wifey
   conditions:
   - condition: state
@@ -338,10 +342,11 @@
     state: 'off'
   actions:
   - variables:
-      t0: "{{ now().isoformat() }}"
-      tid: "{{ trigger.id }}"
-      other: "{{ 'person.wifey' if trigger.id == 'aziz' else 'person.muhammad_aziz_ur_rehman' }}"
-      was_empty: "{{ not is_state(other, 'home') }}"
+      t0: '{{ now().isoformat() }}'
+      tid: '{{ trigger.id }}'
+      other: '{{ ''person.wifey'' if trigger.id == ''aziz'' else ''person.muhammad_aziz_ur_rehman''
+        }}'
+      was_empty: '{{ not is_state(other, ''home'') }}'
   - wait_for_trigger:
     - trigger: state
       entity_id: binary_sensor.main_door
@@ -364,25 +369,51 @@
         - light.hallway_light
         - light.bedside_lamps
       data:
-        brightness_pct: '{{ state_attr(''sensor.light_mode'', ''brightness_pct'') }}'
+        brightness_pct: '{{ state_attr(''sensor.light_mode'', ''brightness_pct'')
+          }}'
         color_temp_kelvin: '{{ state_attr(''sensor.light_mode'', ''kelvin'') }}'
   - variables:
-      spoken: >-
-        {% set t = as_datetime(t0) - timedelta(minutes=2) %}
-        {% set a = tid == 'aziz' or (is_state('person.muhammad_aziz_ur_rehman', 'home') and states.person.muhammad_aziz_ur_rehman.last_changed >= t) %}
-        {% set h = tid == 'wifey' or (is_state('person.wifey', 'home') and states.person.wifey.last_changed >= t) %}
-        {% set names = (['Aziz'] if a else []) + (['<lang xml:lang="tr-TR">Hatice</lang>'] if h else []) %}
-        <speak>As-salaamu alaykum, {{ names | join(' and ') }}.</speak>
+      spoken: '{% set t = as_datetime(t0) - timedelta(minutes=2) %} {% set a = tid
+        == ''aziz'' or (is_state(''person.muhammad_aziz_ur_rehman'', ''home'') and
+        states.person.muhammad_aziz_ur_rehman.last_changed >= t) %} {% set h = tid
+        == ''wifey'' or (is_state(''person.wifey'', ''home'') and states.person.wifey.last_changed
+        >= t) %} {% set names = ([''Aziz''] if a else []) + ([''<lang xml:lang="tr-TR">Hatice</lang>'']
+        if h else []) %} <speak>As-salaamu alaykum, {{ names | join('' and '') }}.</speak>'
   - if:
     - condition: time
-      after: '07:00:00'
+      after: 07:00:00
       before: '23:00:00'
     then:
+    - variables:
+        prev_vol: '{{ state_attr(''media_player.echo_kitchen'', ''volume_level'')
+          | float(0.5) }}'
+    - action: media_player.volume_set
+      target:
+        entity_id: media_player.echo_kitchen
+      data:
+        volume_level: '{{ [prev_vol | float, 0.8] | max }}'
+      continue_on_error: true
+    - action: notify.send_message
+      target:
+        entity_id: notify.echo_kitchen_speak
+      data:
+        message: <speak><break time="1s"/></speak>
+      continue_on_error: true
+    - delay: 3
     - action: notify.send_message
       target:
         entity_id: notify.echo_kitchen_speak
       data:
         message: '{{ spoken }}'
+    - delay: 8
+    - action: media_player.volume_set
+      target:
+        entity_id: media_player.echo_kitchen
+      data:
+        volume_level: '{{ prev_vol | float }}'
+      continue_on_error: true
+  mode: single
+  max_exceeded: silent
 - id: rice_cooker_timeout
   alias: Kitchen · rice cooker off after 60 min
   triggers:
@@ -919,8 +950,8 @@
       target:
         entity_id: '{% if is_state(''binary_sensor.studio_presence'',''on'') %}notify.echo_studio_speak
           {% elif is_state(''binary_sensor.kitchen_motion'',''on'') or is_state(''binary_sensor.echo_kitchen_presence'',''on'')
-          %}notify.echo_kitchen_speak {% else %}notify.echo_living_room_speak{%
-          endif %}
+          %}notify.echo_kitchen_speak {% else %}notify.echo_living_room_speak{% endif
+          %}
 
           '
       data:
@@ -929,9 +960,9 @@
   mode: single
 - id: morning_weather_briefing
   alias: Kitchen · morning weather briefing
-  description: First kitchen motion after the wake-up light starts (wake time -20 min,
-    weekday or weekend time) and within 3 h, once a day; the Kitchen Echo says today's
-    weather and warns about rain or snow.
+  description: First kitchen motion after the wake-up light starts (wake time -20
+    min, weekday or weekend time) and within 3 h, once a day; the Kitchen Echo says
+    today's weather and warns about rain or snow.
   triggers:
   - trigger: state
     entity_id: binary_sensor.kitchen_motion
@@ -947,7 +978,10 @@
     entity_id: zone.home
     above: 0
   - condition: template
-    value_template: "{% set t = states('input_datetime.wake_time_weekend' if now().weekday() >= 5 else 'input_datetime.wake_time') %}{% set s = today_at(t) - timedelta(minutes=20) %}{% set lt = this.attributes.last_triggered %}{{ s <= now() <= s + timedelta(hours=3) and (lt is none or as_local(lt).date() != now().date()) }}"
+    value_template: '{% set t = states(''input_datetime.wake_time_weekend'' if now().weekday()
+      >= 5 else ''input_datetime.wake_time'') %}{% set s = today_at(t) - timedelta(minutes=20)
+      %}{% set lt = this.attributes.last_triggered %}{{ s <= now() <= s + timedelta(hours=3)
+      and (lt is none or as_local(lt).date() != now().date()) }}'
   actions:
   - action: weather.get_forecasts
     data:
@@ -956,15 +990,20 @@
       entity_id: weather.forecast_home
     response_variable: fc
   - variables:
-      d: "{{ fc['weather.forecast_home'].forecast[0] }}"
-      msg: >-
-        {% set names = {'sunny': 'sunny', 'clear-night': 'clear', 'partlycloudy': 'partly cloudy', 'cloudy': 'cloudy', 'fog': 'foggy', 'rainy': 'rainy', 'pouring': 'very rainy', 'lightning': 'stormy', 'lightning-rainy': 'stormy', 'snowy': 'snowy', 'snowy-rainy': 'sleety', 'windy': 'windy', 'windy-variant': 'windy', 'hail': 'hail'} %}
-        {% set c = d.condition %}
-        {% set words = names.get(c, c | replace('-', ' ')) %}
-        Good morning. Today will be {{ words }}, with a high of {{ d.temperature | round }}{% if d.templow is defined and d.templow is not none %} and a low of {{ d.templow | round }}{% endif %} degrees.
-        {%- if c in ['snowy', 'snowy-rainy'] %} Snow is expected, dress warm and take care outside.
-        {%- elif c in ['rainy', 'pouring', 'lightning-rainy', 'hail'] or d.precipitation | default(0) | float(0) > 0.5 or d.precipitation_probability | default(0) | float(0) >= 50 %} Rain is expected, take an umbrella.
-        {%- endif %}
+      d: '{{ fc[''weather.forecast_home''].forecast[0] }}'
+      msg: '{% set names = {''sunny'': ''sunny'', ''clear-night'': ''clear'', ''partlycloudy'':
+        ''partly cloudy'', ''cloudy'': ''cloudy'', ''fog'': ''foggy'', ''rainy'':
+        ''rainy'', ''pouring'': ''very rainy'', ''lightning'': ''stormy'', ''lightning-rainy'':
+        ''stormy'', ''snowy'': ''snowy'', ''snowy-rainy'': ''sleety'', ''windy'':
+        ''windy'', ''windy-variant'': ''windy'', ''hail'': ''hail''} %} {% set c =
+        d.condition %} {% set words = names.get(c, c | replace(''-'', '' '')) %} Good
+        morning. Today will be {{ words }}, with a high of {{ d.temperature | round
+        }}{% if d.templow is defined and d.templow is not none %} and a low of {{
+        d.templow | round }}{% endif %} degrees. {%- if c in [''snowy'', ''snowy-rainy'']
+        %} Snow is expected, dress warm and take care outside. {%- elif c in [''rainy'',
+        ''pouring'', ''lightning-rainy'', ''hail''] or d.precipitation | default(0)
+        | float(0) > 0.5 or d.precipitation_probability | default(0) | float(0) >=
+        50 %} Rain is expected, take an umbrella. {%- endif %}'
   - action: notify.send_message
     target:
       entity_id: notify.echo_kitchen_speak
