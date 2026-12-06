@@ -1,0 +1,76 @@
+# Good night script (button, dashboard, Alexa) and the presence push actions.
+script:
+  good_night:
+    alias: Good night
+    icon: mdi:weather-night
+    mode: single
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+            - light.living_room_lights
+            - light.living_room_lamp
+            - light.kitchen_ceiling
+            - light.hallway_light
+            - light.studio_lights
+            - light.bedroom_ceiling
+            - light.tv_lights
+      - delay: "00:00:03"  # let the lights report off before the check
+      - variables:
+          rice_on: "{{ is_state('switch.rice_cooker', 'on') }}"
+          open: >-
+            {% set ns = namespace(l=[]) %}
+            {% if is_state('binary_sensor.main_door', 'on') %}{% set ns.l = ns.l + ['the main door'] %}{% endif %}
+            {% if is_state('binary_sensor.balcony_door', 'on') %}{% set ns.l = ns.l + ['the balcony door'] %}{% endif %}
+            {% if is_state('switch.rice_cooker', 'on') %}{% set ns.l = ns.l + ['the rice cooker'] %}{% endif %}
+            {% set keep = ['light.bedside_lamp', 'light.bedside_lamp_2', 'light.bedside_lamps', 'light.balcony_lights'] %}
+            {% for s in states.light if s.state == 'on' and s.entity_id not in keep
+                 and s.attributes.entity_id is not defined and '_segment_' not in s.entity_id %}
+              {% set ns.l = ns.l + [s.name] %}
+            {% endfor %}
+            {{ ns.l | join(', ') }}
+          msg: "{% if open %}Still open/on: {{ open }}.{% else %}All closed, good night.{% endif %}"
+          acts: "{{ [{'action': 'GOODNIGHT_RICE_OFF', 'title': 'Turn off rice cooker'}] if rice_on else [] }}"
+      - action: notify.mobile_app_azizs_iphone
+        data:
+          title: Good night
+          message: "{{ msg }}"
+          data:
+            actions: "{{ acts }}"
+      - action: notify.mobile_app_iphone_wifey
+        data:
+          title: Good night
+          message: "{{ msg }}"
+          data:
+            actions: "{{ acts }}"
+
+automation:
+  - id: goodnight_rice_off
+    alias: Good night · turn off the rice cooker from the push
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: {action: GOODNIGHT_RICE_OFF}
+    actions:
+      - action: switch.turn_off
+        target: {entity_id: switch.rice_cooker}
+
+  - id: leave_all_off_now
+    alias: Presence · turn everything off now (push action)
+    description: The "Turn everything off now" button on the leaving-check push does what leave_home does, immediately.
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: {action: LEAVE_ALL_OFF}
+    actions:
+      - action: light.turn_off
+        target: {entity_id: all}
+      - action: switch.turn_off
+        target: {entity_id: switch.rice_cooker}
+      - action: alexa_devices.send_text_command
+        continue_on_error: true
+        data:
+          device_id: 5c1cc20b821f547aa2b140387426c229
+          text_command: turn off the TV

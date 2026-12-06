@@ -22,7 +22,8 @@ ATTRS = {"friendly_name", "device_class", "unit_of_measurement", "supported_colo
          "manual_control_active", "current_humidity", "volume_level", "is_volume_muted", "media_title", "media_artist",
          "fan_speed", "id", "last_triggered", "entity_id", "options", "min", "max", "step", "has_date", "has_time",
          "icon", "installed_version", "latest_version", "title", "hvac_modes", "min_temp", "max_temp", "battery_level",
-         "min_color_temp_kelvin", "max_color_temp_kelvin", "preset_mode", "preset_modes", "oscillating", "percentage", "state_class", "calibration", "estimate", "learned", "tado", "manual"}
+         "min_color_temp_kelvin", "max_color_temp_kelvin", "preset_mode", "preset_modes", "oscillating", "percentage", "state_class", "calibration", "estimate", "learned", "tado", "manual",
+         "issues", "checked", "rh", "delta_gpm3", "humidity"}
 RABOT_ATTRS = {"reading_date", "recent_readings", "period_start", "period_end", "exchange_price", "month", "forecast_kwh", "monthly_history",
                "months", "current_month_expected_delta", "overdue_invoices", "sent_date", "invoice_type", "status"}  # read by the Electricity card; only kept on sensor.rabot_* so other entities' "status"/"month" stay out
 BAD_ID = re.compile(r"\d{10,}|fritz|gmail|@|iphone|phone|(^|[._])(ip|mac|ssid|bssid|wifi|gps)([._]|$)|device_tracker|bridge_x_\d")  # bridge_x_<serial> is a device serial
@@ -41,6 +42,8 @@ def scrub_states(raw):
             continue
         if "_segment_" in eid or re.search(r"(tv_lights|thermometer|govee).*_(connection_mode|connectivity|last_changed|snapshot|music_mode|music_sensitivity)|rate_limit", eid):  # Govee strip segments + diagnostics: never shown, only size
             continue
+        if eid == "sensor.home_health" or eid.startswith(("sensor.abs_humidity_", "binary_sensor.airing_recommended_")) or eid == "script.good_night":
+            continue  # replaced by synthetic_health() in main()
         if eid == "sensor.ista_heating_vs_average":  # real kWh: replaced by synthetic_ista() in main()
             continue
         if eid.startswith("button.") and "washing" not in eid:  # only the washer buttons are used; the rest is size
@@ -88,6 +91,21 @@ def autos():
     return {c["id"]: mask({k: c[k] for k in AUTO_KEYS if k in c}) for c in yaml.safe_load(AUTOS.read_text())}
 
 
+def synthetic_health():
+    """Invented home-health, absolute-humidity and airing states: the real ones name real devices."""
+    t = "2026-01-01T00:00:00+00:00"
+    e = lambda i, st, a={}: {"entity_id": i, "state": st, "attributes": a, "last_changed": t}
+    out = [e("sensor.home_health", "2", {"friendly_name": "Home health", "checked": 34,
+           "issues": ["Bedroom button battery at 18 %", "Studio presence sensor has been offline since 14:05"]}),
+           e("script.good_night", "off", {"friendly_name": "Good night"})]
+    for r, v in {"living_room": 8.1, "studio": 7.9, "bedroom": 8.6, "bathroom": 10.9, "outdoor": 4.2}.items():
+        out.append(e(f"sensor.abs_humidity_{r}", str(v), {"unit_of_measurement": "g/m³", "friendly_name": f"Absolute humidity {r}"}))
+    for r in ("living_room", "studio", "bedroom", "bathroom"):
+        on = r == "bathroom"
+        out.append(e(f"binary_sensor.airing_recommended_{r}", "on" if on else "off", {"rh": 72 if on else 50, "delta_gpm3": 6.7 if on else 0}))
+    return out
+
+
 def check(blob):
     for pat in FORBIDDEN:
         m = re.search(pat, blob)
@@ -112,7 +130,7 @@ def main():
     token = (Path.home() / ".config" / "ha-token").read_text().strip()
     req = urllib.request.Request(URL + "/api/states", headers={"Authorization": "Bearer " + token})
     raw = json.load(urllib.request.urlopen(req, timeout=20))
-    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw) + [synthetic_ista()], "automations": autos()}
+    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw) + [synthetic_ista()] + synthetic_health(), "automations": autos()}
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
     check(blob)
     page = PAGE.read_text()

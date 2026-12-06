@@ -612,7 +612,7 @@
   triggers:
   - trigger: numeric_state
     entity_id: sensor.air_quality_co2
-    above: 1000
+    above: 1500
     for: 00:10:00
   - trigger: time
     at: 08:00:00
@@ -635,6 +635,9 @@
         - condition: state
           entity_id: binary_sensor.balcony_door
           state: 'off'
+        - condition: template
+          value_template: '{{ as_timestamp(states(''input_datetime.air_nudge_snooze_until''),
+            0) < as_timestamp(now()) }}'
         then:
         - action: notify.send_message
           target:
@@ -657,6 +660,10 @@
               title: Fresh air
               message: CO2 is at {{ states('sensor.air_quality_co2') | float(0) |
                 round(0) | int }} ppm - open the balcony door for five minutes.
+              data:
+                actions:
+                - action: AIR_SNOOZE
+                  title: Snooze 2 h
         - if:
           - condition: state
             entity_id: person.wifey
@@ -667,6 +674,10 @@
               title: Fresh air
               message: CO2 is at {{ states('sensor.air_quality_co2') | float(0) |
                 round(0) | int }} ppm - open the balcony door for five minutes.
+              data:
+                actions:
+                - action: AIR_SNOOZE
+                  title: Snooze 2 h
       - wait_template: '{{ states(''sensor.air_quality_co2'') | float(0) <= 1000 }}'
         timeout: 01:00:00
         continue_on_timeout: true
@@ -675,9 +686,9 @@
   mode: single
 - id: goodnight_bottom_button
   alias: Bedroom · goodnight (hold bottom button)
-  description: Holding the bottom bedroom button turns off every light except the
-    bedside lamps, lowers living-room and studio heating to 17 C until 06:30 and pushes
-    a door check.
+  description: Holding the bottom bedroom button runs script.good_night (every light
+    off except the bedside lamps, then a push listing anything still open or on) and
+    lowers living-room and studio heating to 17 C until 06:30.
   triggers:
   - trigger: state
     entity_id: event.bedroom_dual_button_2
@@ -690,23 +701,11 @@
   - condition: template
     value_template: '{{ trigger.to_state.attributes.event_type == ''long_press'' }}'
   actions:
-  - action: light.turn_off
-    target:
-      entity_id:
-      - light.living_room_lights
-      - light.living_room_lamp
-      - light.kitchen_ceiling
-      - light.hallway_light
-      - light.studio_lights
-      - light.bedroom_ceiling
-      - light.tv_lights
+  - action: script.good_night
   - variables:
       mins: '{% set t = now().replace(hour=6, minute=30, second=0, microsecond=0)
         %}{% if t <= now() %}{% set t = t + timedelta(days=1) %}{% endif %}{{ [((t
         - now()).total_seconds() / 60) | round(0) | int, 1440] | min }}'
-      open: '{{ [ ''the balcony door'' if is_state(''binary_sensor.balcony_door'',''on'')
-        else none, ''the main door'' if is_state(''binary_sensor.main_door'',''on'')
-        else none ] | reject(''none'') | join('' and '') }}'
   - repeat:
       for_each:
       - living_room
@@ -723,16 +722,6 @@
         data:
           datetime: '{{ (now() + timedelta(minutes=mins)).strftime(''%Y-%m-%d %H:%M:%S'')
             }}'
-  - action: notify.mobile_app_azizs_iphone
-    data:
-      title: Goodnight
-      message: '{% if open %}Still open: {{ open }}.{% else %}All closed, good night.{%
-        endif %}'
-  - action: notify.mobile_app_iphone_wifey
-    data:
-      title: Goodnight
-      message: '{% if open %}Still open: {{ open }}.{% else %}All closed, good night.{%
-        endif %}'
   mode: single
 - id: leaving_checks
   alias: Presence · leaving check (doors and rice cooker)
@@ -758,10 +747,18 @@
     data:
       title: Nobody's home
       message: 'Heads up: {{ items }}.'
+      data:
+        actions:
+        - action: LEAVE_ALL_OFF
+          title: Turn everything off now
   - action: notify.mobile_app_iphone_wifey
     data:
       title: Nobody's home
       message: 'Heads up: {{ items }}.'
+      data:
+        actions:
+        - action: LEAVE_ALL_OFF
+          title: Turn everything off now
   mode: single
 - id: robot_clean_when_away
   alias: Robot · clean when everyone is out

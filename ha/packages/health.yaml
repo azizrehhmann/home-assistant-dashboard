@@ -1,0 +1,122 @@
+# Home health: one sensor that lists what is broken, a push when something new breaks,
+# and a Sunday digest. Entities to monitor carry the label `watch` (managed in HA's UI:
+# Settings -> Areas, labels & zones -> Labels). Battery sensors are picked up automatically.
+template:
+  - sensor:
+      - name: Home health
+        unique_id: home_health
+        icon: mdi:heart-pulse
+        unit_of_measurement: issues
+        state_class: measurement
+        variables:
+          issues: >-
+            {% set _ = now() %}
+            {% set ns = namespace(l=[]) %}
+            {% for e in label_entities('watch') %}
+              {% set s = states[e] %}
+              {% if s is not none and s.state == 'unavailable'
+                    and (now() - s.last_changed).total_seconds() > 3600 %}
+                {% set t = s.last_changed | as_local %}
+                {% if t.date() == now().date() %}{% set w = t.strftime('%H:%M') %}
+                {% elif t.date() == (now() - timedelta(days=1)).date() %}{% set w = 'yesterday ' ~ t.strftime('%H:%M') %}
+                {% else %}{% set w = t.strftime('%d %b %H:%M') %}{% endif %}
+                {% set ns.l = ns.l + [s.name ~ ' has been offline since ' ~ w] %}
+              {% endif %}
+            {% endfor %}
+            {% for s in states.sensor
+                 if s.attributes.get('device_class') == 'battery'
+                 and 'iphone' not in s.entity_id and 'watch' not in s.entity_id
+                 and s.state | is_number and s.state | float < 20 %}
+              {% set ns.l = ns.l + [s.name | regex_replace(' [Bb]attery$', '') ~ ' battery at ' ~ (s.state | float | round(0) | int) ~ ' %'] %}
+            {% endfor %}
+            {{ ns.l | sort | list }}
+        state: "{{ issues | count }}"
+        attributes:
+          issues: "{{ issues }}"
+          checked: "{{ label_entities('watch') | count }}"
+
+automation:
+  - id: health_alert
+    alias: Health · alert when something breaks
+    description: >-
+      Pushes Aziz's phone when sensor.home_health lists a new issue (08:00-22:00) and when
+      everything is fine again. At 08:00 pushes the full list if anything is open. Ignores
+      the sensor starting up (unknown/unavailable) so a restart never floods.
+    mode: queued
+    triggers:
+      - {trigger: state, entity_id: sensor.home_health, id: change}
+      - {trigger: time, at: "08:00:00", id: morning}
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'morning' or (trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']
+             and trigger.to_state.state not in ['unknown', 'unavailable']) }}
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'morning' }}"
+            sequence:
+              - if:
+                  - "{{ state_attr('sensor.home_health', 'issues') | default([], true) | count > 0 }}"
+                then:
+                  - action: notify.mobile_app_azizs_iphone
+                    data:
+                      title: Home health
+                      message: "{{ state_attr('sensor.home_health', 'issues') | join('\n') }}"
+        default:
+          - condition: time
+            after: "08:00:00"
+            before: "22:00:00"
+          - variables:
+              old: "{{ trigger.from_state.attributes.get('issues', []) }}"
+              cur: "{{ trigger.to_state.attributes.get('issues', []) }}"
+              new: "{{ cur | reject('in', old) | list }}"
+          - choose:
+              - conditions: "{{ new | count > 0 }}"
+                sequence:
+                  - action: notify.mobile_app_azizs_iphone
+                    data:
+                      title: Home health
+                      message: "{{ new | join('\n') }}"
+              - conditions: "{{ cur | count == 0 and old | count > 0 }}"
+                sequence:
+                  - action: notify.mobile_app_azizs_iphone
+                    data:
+                      title: Home health
+                      message: All OK again — everything is back online.
+
+  - id: weekly_digest
+    alias: Health · Sunday digest
+    description: >-
+      Sunday 18:00, push to Aziz only: heating and electricity cost so far and forecast,
+      open Rabot balance, heating vs ista's average, and open health issues.
+    mode: single
+    triggers:
+      - {trigger: time, at: "18:00:00"}
+    conditions:
+      - {condition: time, weekday: [sun]}
+    actions:
+      - variables:
+          lines: >-
+            {% set ns = namespace(l=[]) %}
+            {% set h = states('sensor.heating_cost_month_to_date') %}
+            {% set hf = states('sensor.heating_cost_forecast') %}
+            {% if h | is_number %}{% set ns.l = ns.l + ['Heating so far: €' ~ (h | float | round(0) | int)
+               ~ (', forecast €' ~ (hf | float | round(0) | int) if hf | is_number else '')] %}{% endif %}
+            {% set e = states('sensor.rabot_month_cost_to_date') %}
+            {% set ef = states('sensor.rabot_month_cost_forecast') %}
+            {% if e | is_number %}{% set ns.l = ns.l + ['Electricity so far: €' ~ (e | float | round(0) | int)
+               ~ (', forecast €' ~ (ef | float | round(0) | int) if ef | is_number else '')] %}{% endif %}
+            {% set b = states('sensor.rabot_open_balance') %}
+            {% if b | is_number and b | float > 0 %}{% set ns.l = ns.l + ['Open Rabot balance: €' ~ (b | float | round(0) | int)] %}{% endif %}
+            {% set v = states('sensor.ista_heating_vs_average') %}
+            {# state = your heating as % OF ista's average (22 = 78 % less) #}
+            {% if v | is_number %}{% set ns.l = ns.l + ['Heating ' ~ ((100 - v | float) | abs | round(0) | int) ~ ' % '
+               ~ ('below' if v | float <= 100 else 'above') ~ " ista's average (last 12 months)"] %}{% endif %}
+            {% set i = state_attr('sensor.home_health', 'issues') | default([], true) %}
+            {% set ns.l = ns.l + (['Open issues:'] + i if i | count > 0 else ['No open issues']) %}
+            {{ ns.l | join('\n') }}
+      - action: notify.mobile_app_azizs_iphone
+        data:
+          title: Weekly digest
+          message: "{{ lines }}"

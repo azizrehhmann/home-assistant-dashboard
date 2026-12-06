@@ -1,0 +1,178 @@
+# Absolute humidity (Magnus), "open the window" recommendation and its snooze.
+# Magnus: AH [g/m3] = 6.112 * e^(17.67*T/(T+243.5)) * RH * 2.1674 / (273.15+T)
+# Check: 20 C / 50 % = 8.6 g/m3;  0 C / 90 % = 4.4 g/m3.
+template:
+  - sensor:
+      - name: Absolute humidity living room
+        unique_id: abs_humidity_living_room
+        unit_of_measurement: g/m³
+        state_class: measurement
+        availability: "{{ states('sensor.living_room_temperature') | is_number and states('sensor.living_room_humidity') | is_number }}"
+        variables:
+          t: "{{ states('sensor.living_room_temperature') | float(0) }}"
+          h: "{{ states('sensor.living_room_humidity') | float(0) }}"
+        state: "{{ (6.112 * e ** (17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t)) | round(1) }}"
+      - name: Absolute humidity studio
+        unique_id: abs_humidity_studio
+        unit_of_measurement: g/m³
+        state_class: measurement
+        availability: "{{ states('sensor.studio_temperature') | is_number and states('sensor.studio_humidity') | is_number }}"
+        variables:
+          t: "{{ states('sensor.studio_temperature') | float(0) }}"
+          h: "{{ states('sensor.studio_humidity') | float(0) }}"
+        state: "{{ (6.112 * e ** (17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t)) | round(1) }}"
+      - name: Absolute humidity bedroom
+        unique_id: abs_humidity_bedroom
+        unit_of_measurement: g/m³
+        state_class: measurement
+        availability: "{{ states('sensor.bedroom_temperature') | is_number and states('sensor.bedroom_humidity') | is_number }}"
+        variables:
+          t: "{{ states('sensor.bedroom_temperature') | float(0) }}"
+          h: "{{ states('sensor.bedroom_humidity') | float(0) }}"
+        state: "{{ (6.112 * e ** (17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t)) | round(1) }}"
+      - name: Absolute humidity bathroom
+        unique_id: abs_humidity_bathroom
+        unit_of_measurement: g/m³
+        state_class: measurement
+        availability: "{{ states('sensor.bathroom_temperature') | is_number and states('sensor.bathroom_humidity') | is_number }}"
+        variables:
+          t: "{{ states('sensor.bathroom_temperature') | float(0) }}"
+          h: "{{ states('sensor.bathroom_humidity') | float(0) }}"
+        state: "{{ (6.112 * e ** (17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t)) | round(1) }}"
+      - name: Absolute humidity outdoor
+        unique_id: abs_humidity_outdoor
+        unit_of_measurement: g/m³
+        state_class: measurement
+        availability: "{{ state_attr('weather.forecast_home', 'temperature') | is_number and state_attr('weather.forecast_home', 'humidity') | is_number }}"
+        variables:
+          t: "{{ state_attr('weather.forecast_home', 'temperature') | float(0) }}"
+          h: "{{ state_attr('weather.forecast_home', 'humidity') | float(0) }}"
+        state: "{{ (6.112 * e ** (17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t)) | round(1) }}"
+  - binary_sensor:
+      - name: Airing recommended living room
+        unique_id: airing_recommended_living_room
+        availability: >-
+          {{ states('sensor.living_room_humidity') | is_number and states('sensor.abs_humidity_living_room') | is_number
+             and states('sensor.abs_humidity_outdoor') | is_number
+             and state_attr('weather.forecast_home', 'temperature') | is_number }}
+        variables:
+          rh: "{{ states('sensor.living_room_humidity') | float(0) }}"
+          delta: "{{ states('sensor.abs_humidity_living_room') | float(0) - states('sensor.abs_humidity_outdoor') | float(0) }}"
+        state: "{{ rh >= 65 and delta >= 2 and state_attr('weather.forecast_home', 'temperature') | float(0) > -10 }}"
+        attributes:
+          rh: "{{ rh }}"
+          delta_gpm3: "{{ delta | round(1) }}"
+      - name: Airing recommended studio
+        unique_id: airing_recommended_studio
+        availability: >-
+          {{ states('sensor.studio_humidity') | is_number and states('sensor.abs_humidity_studio') | is_number
+             and states('sensor.abs_humidity_outdoor') | is_number
+             and state_attr('weather.forecast_home', 'temperature') | is_number }}
+        variables:
+          rh: "{{ states('sensor.studio_humidity') | float(0) }}"
+          delta: "{{ states('sensor.abs_humidity_studio') | float(0) - states('sensor.abs_humidity_outdoor') | float(0) }}"
+        state: "{{ rh >= 65 and delta >= 2 and state_attr('weather.forecast_home', 'temperature') | float(0) > -10 }}"
+        attributes:
+          rh: "{{ rh }}"
+          delta_gpm3: "{{ delta | round(1) }}"
+      - name: Airing recommended bedroom
+        unique_id: airing_recommended_bedroom
+        availability: >-
+          {{ states('sensor.bedroom_humidity') | is_number and states('sensor.abs_humidity_bedroom') | is_number
+             and states('sensor.abs_humidity_outdoor') | is_number
+             and state_attr('weather.forecast_home', 'temperature') | is_number }}
+        variables:
+          rh: "{{ states('sensor.bedroom_humidity') | float(0) }}"
+          delta: "{{ states('sensor.abs_humidity_bedroom') | float(0) - states('sensor.abs_humidity_outdoor') | float(0) }}"
+        state: "{{ rh >= 60 and delta >= 2 and state_attr('weather.forecast_home', 'temperature') | float(0) > -10 }}"
+        attributes:
+          rh: "{{ rh }}"
+          delta_gpm3: "{{ delta | round(1) }}"
+      - name: Airing recommended bathroom
+        unique_id: airing_recommended_bathroom
+        availability: >-
+          {{ states('sensor.bathroom_humidity') | is_number and states('sensor.abs_humidity_bathroom') | is_number
+             and states('sensor.abs_humidity_outdoor') | is_number
+             and state_attr('weather.forecast_home', 'temperature') | is_number }}
+        variables:
+          rh: "{{ states('sensor.bathroom_humidity') | float(0) }}"
+          delta: "{{ states('sensor.abs_humidity_bathroom') | float(0) - states('sensor.abs_humidity_outdoor') | float(0) }}"
+        state: "{{ rh >= 70 and delta >= 2 and state_attr('weather.forecast_home', 'temperature') | float(0) > -10 }}"
+        attributes:
+          rh: "{{ rh }}"
+          delta_gpm3: "{{ delta | round(1) }}"
+
+input_datetime:
+  air_nudge_snooze_until:
+    name: Airing nudge snoozed until
+    has_date: true
+    has_time: true
+
+automation:
+  - id: airing_nudge
+    alias: Air · open the window when it is damp inside and drier outside
+    description: >-
+      A room's airing_recommended binary sensor on for 20 min: Echo in the occupied room and a push to
+      whoever is home, 08:00-22:00, vacation off, not snoozed (push button Snooze 2 h), at most every 2 h.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.airing_recommended_living_room
+          - binary_sensor.airing_recommended_studio
+          - binary_sensor.airing_recommended_bedroom
+          - binary_sensor.airing_recommended_bathroom
+        to: "on"
+        for: "00:20:00"
+    conditions:
+      - {condition: time, after: "08:00:00", before: "22:00:00"}
+      - {condition: numeric_state, entity_id: zone.home, above: 0}
+      - {condition: state, entity_id: input_boolean.vacation_mode, state: "off"}
+      - condition: template
+        value_template: "{{ as_timestamp(states('input_datetime.air_nudge_snooze_until'), 0) < as_timestamp(now()) }}"
+      - condition: template
+        value_template: "{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds() > 7200 }}"
+    actions:
+      - variables:
+          room: "{{ trigger.entity_id.split('airing_recommended_')[1] | replace('_', ' ') | capitalize }}"
+          msg: "{{ room }} is at {{ state_attr(trigger.entity_id, 'rh') | float(0) | round(0) | int }} % humidity — open the window for 5–10 minutes; the air outside is drier."
+      - action: notify.send_message
+        target:
+          entity_id: >-
+            {% if is_state('binary_sensor.studio_presence','on') %}notify.echo_studio_speak
+            {% elif is_state('binary_sensor.kitchen_motion','on') or is_state('binary_sensor.echo_kitchen_presence','on') %}notify.echo_kitchen_speak
+            {% else %}notify.echo_living_room_speak{% endif %}
+        data:
+          message: "{{ msg }}"
+      - if:
+          - {condition: state, entity_id: person.muhammad_aziz_ur_rehman, state: home}
+        then:
+          - action: notify.mobile_app_azizs_iphone
+            data:
+              title: Fresh air
+              message: "{{ msg }}"
+              data:
+                actions: [{action: AIR_SNOOZE, title: Snooze 2 h}]
+      - if:
+          - {condition: state, entity_id: person.wifey, state: home}
+        then:
+          - action: notify.mobile_app_iphone_wifey
+            data:
+              title: Fresh air
+              message: "{{ msg }}"
+              data:
+                actions: [{action: AIR_SNOOZE, title: Snooze 2 h}]
+
+  - id: air_nudge_snooze
+    alias: Air · snooze the airing nudges for 2 h
+    description: The Snooze 2 h button on an air push sets input_datetime.air_nudge_snooze_until to now + 2 h.
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data: {action: AIR_SNOOZE}
+    actions:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.air_nudge_snooze_until}
+        data:
+          datetime: "{{ (now() + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S') }}"
