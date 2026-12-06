@@ -1,0 +1,11 @@
+{
+  "domain": "rabot_account",
+  "name": "Rabot Energy account (unofficial)",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/azizrehhmann/home-assistant-dashboard#readme",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

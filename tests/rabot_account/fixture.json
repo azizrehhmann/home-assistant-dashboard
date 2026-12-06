@@ -1,0 +1,350 @@
+{
+ "metering": {
+  "meterReadingHistory": [
+   {
+    "readingDate": "2026-06-12",
+    "readingValueInKwh": 1520,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-06-03",
+    "readingValueInKwh": 1450,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-06-01",
+    "readingValueInKwh": 1400,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-05-01",
+    "readingValueInKwh": 1100,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-04-01",
+    "readingValueInKwh": 800,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-03-01",
+    "readingValueInKwh": 500,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-02-01",
+    "readingValueInKwh": 300,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   },
+   {
+    "readingDate": "2026-01-01",
+    "readingValueInKwh": 100,
+    "readingType": "Customer",
+    "meterNumber": "X"
+   }
+  ]
+ },
+ "billing": {
+  "isInvoicingServiceUnavailable": false,
+  "invoices": [
+   {
+    "invoiceType": "prePayment",
+    "invoiceSentDate": "2026-05-20T08:00:00+00:00",
+    "invoiceDueDate": "2026-06-01T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 60.0,
+    "remainingInEuroGross": 60.0,
+    "paymentStatus": "reminded",
+    "latestPaymentStatus": {
+     "status": "overdue",
+     "paidDate": null
+    },
+    "lineItems": [
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-06-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "reminded",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 4,
+        "source": "actual",
+        "consumptionInKwh": 400,
+        "energyCostInEuroGross": 124.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       },
+       {
+        "year": 2026,
+        "month": 5,
+        "source": "actual",
+        "consumptionInKwh": 350,
+        "energyCostInEuroGross": 109.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       },
+       {
+        "year": 2026,
+        "month": 6,
+        "source": "forecast",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 60.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "invoiceType": "combined",
+    "invoiceSentDate": "2026-04-25T08:00:00+00:00",
+    "invoiceDueDate": "2026-05-05T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 50.0,
+    "remainingInEuroGross": 0,
+    "paymentStatus": "paid",
+    "latestPaymentStatus": {
+     "status": "paid",
+     "paidDate": "2026-05-03"
+    },
+    "lineItems": [
+     {
+      "type": "settlement",
+      "periodFrom": "2026-03-01",
+      "chargedAmountInEuroGross": 50.0,
+      "totalPrePaidInEuroGross": 60.0,
+      "settlementDeltaInEuroGross": -10.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": []
+     },
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-05-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 5,
+        "source": "forecast",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 60.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "invoiceType": "prePayment",
+    "invoiceSentDate": "2026-03-20T08:00:00+00:00",
+    "invoiceDueDate": "2026-04-01T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 60.0,
+    "remainingInEuroGross": 0,
+    "paymentStatus": "paid",
+    "latestPaymentStatus": {
+     "status": "paid",
+     "paidDate": "2026-03-30"
+    },
+    "lineItems": [
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-04-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 4,
+        "source": "forecast",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 60.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "invoiceType": "combined",
+    "invoiceSentDate": "2026-03-05T08:00:00+00:00",
+    "invoiceDueDate": "2026-03-15T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 69.5,
+    "remainingInEuroGross": 0,
+    "paymentStatus": "paid",
+    "latestPaymentStatus": {
+     "status": "paid",
+     "paidDate": "2026-03-12"
+    },
+    "lineItems": [
+     {
+      "type": "settlement",
+      "periodFrom": "2026-01-01",
+      "chargedAmountInEuroGross": 129.5,
+      "totalPrePaidInEuroGross": 120.0,
+      "settlementDeltaInEuroGross": 9.5,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 1,
+        "source": "actual",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 64.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       },
+       {
+        "year": 2026,
+        "month": 2,
+        "source": "actual",
+        "consumptionInKwh": 205,
+        "energyCostInEuroGross": 65.5,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     },
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-03-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 3,
+        "source": "forecast",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 60.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "invoiceType": "prePayment",
+    "invoiceSentDate": "2026-01-20T08:00:00+00:00",
+    "invoiceDueDate": "2026-02-01T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 60.0,
+    "remainingInEuroGross": 0,
+    "paymentStatus": "paid",
+    "latestPaymentStatus": {
+     "status": "paid",
+     "paidDate": "2026-01-30"
+    },
+    "lineItems": [
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-02-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 2,
+        "source": "forecast",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 60.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "invoiceType": "prePayment",
+    "invoiceSentDate": "2025-12-20T08:00:00+00:00",
+    "invoiceDueDate": "2026-01-01T00:00:00+00:00",
+    "invoicedTotalInEuroGross": 60.0,
+    "remainingInEuroGross": 0,
+    "paymentStatus": "paid",
+    "latestPaymentStatus": {
+     "status": "paid",
+     "paidDate": "2025-12-30"
+    },
+    "lineItems": [
+     {
+      "type": "prePayment",
+      "periodFrom": "2026-01-01",
+      "chargedAmountInEuroGross": 60.0,
+      "paymentStatus": "paid",
+      "monthlyCosts": [
+       {
+        "year": 2026,
+        "month": 1,
+        "source": "actual",
+        "consumptionInKwh": 200,
+        "energyCostInEuroGross": 64.0,
+        "effectiveWorkingPriceInCentPerKwhGross": 30.0,
+        "basePriceBreakdown": {
+         "totalInEuroPerMonthGross": 4.0
+        },
+        "workingPriceBreakdown": {
+         "exchangePriceInCentPerKwhGross": 10.0
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

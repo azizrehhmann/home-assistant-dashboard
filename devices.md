@@ -47,6 +47,7 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 **Still missing:** the LEDVANCE balcony plug, the Philips HTL3320 soundbar, and the Hisense TV as a media player (on/off already works through Alexa).
 
 ## Open items
+- Electricity: Rabot Energy account via the unofficial `rabot_account` integration (cost and billing only; no live meter data yet, see `gaps.md`).
 - Pair the LEDVANCE balcony plug (Tuya, via Smart Life).
 - Govee fan offline and H5075 thermometers need Bluetooth (adapter or Govee gateway).
 - Philips HTL3320 soundbar: no HA route chosen yet.

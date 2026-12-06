@@ -23,6 +23,8 @@ ATTRS = {"friendly_name", "device_class", "unit_of_measurement", "supported_colo
          "fan_speed", "id", "last_triggered", "entity_id", "options", "min", "max", "step", "has_date", "has_time",
          "icon", "installed_version", "latest_version", "title", "hvac_modes", "min_temp", "max_temp", "battery_level",
          "min_color_temp_kelvin", "max_color_temp_kelvin", "preset_mode", "preset_modes", "oscillating", "percentage", "state_class", "calibration", "estimate", "learned", "tado", "manual"}
+RABOT_ATTRS = {"reading_date", "recent_readings", "period_start", "period_end", "exchange_price", "month", "forecast_kwh", "monthly_history",
+               "months", "current_month_expected_delta", "overdue_invoices", "sent_date", "invoice_type", "status"}  # read by the Electricity card; only kept on sensor.rabot_* so other entities' "status"/"month" stay out
 BAD_ID = re.compile(r"\d{10,}|fritz|gmail|@|iphone|phone|(^|[._])(ip|mac|ssid|bssid|wifi|gps)([._]|$)|device_tracker|bridge_x_\d")  # bridge_x_<serial> is a device serial
 AUTO_KEYS = ("id", "alias", "description", "mode", "triggers", "conditions", "actions")
 EMAIL = r"[\w.+-]+@[\w-]+\.[\w.-]+"
@@ -41,7 +43,7 @@ def scrub_states(raw):
             continue
         if eid.startswith("button.") and "washing" not in eid:  # only the washer buttons are used; the rest is size
             continue
-        a = {k: v for k, v in s["attributes"].items() if k in ATTRS}
+        a = {k: v for k, v in s["attributes"].items() if k in ATTRS or (eid.startswith("sensor.rabot_") and k in RABOT_ATTRS)}
         if eid.startswith("person."):
             a = {"friendly_name": a.get("friendly_name")}
         out.append({"entity_id": eid, "state": s["state"], "attributes": a,
