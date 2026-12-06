@@ -30,7 +30,7 @@ In this folder, act as a **senior smart-home engineer / Home Assistant integrato
 - Automations: HA's `/config/automations.yaml` is the master copy (editable from the dashboard's Automations tab and HA's editor). Run `tools/pull_automations.sh` before committing. Helpers, scenes, the remote script and vacation automations live in `ha/packages/` (copied to `/config/packages/`).
 - Heating: tado X community integration (`climate.<room>`); Boost = `tado_x.set_climate_timer` 25° / 30 min; timer end times are stored by the dashboard in `input_datetime.climate_timer_<room>`.
 - Alexa voice via HA Cloud (Nabu Casa) with a curated exposed list; new entities are not auto-exposed. TV on/off goes through `alexa_devices.send_text_command`.
-- People: `person.muhammad_aziz_ur_rehman` ("Hubby") and `person.wifey`; "away" means both phones away (`zone.home` = 0).
+- People: `person.muhammad_aziz_ur_rehman` ("Hubby") and `person.wifey`; "away" means both phones away (`zone.home` = 0). Each person = companion-app GPS + FRITZ!Box Wi-Fi tracker (`device_tracker.azizs_iphone_2`, `device_tracker.iphone_6`; on home Wi-Fi wins over GPS). Home zone radius 150 m.
 - Browser tests and the fake-HA harness live in the session scratchpad; the repo has no test folder yet.
 
 ## Workflow
