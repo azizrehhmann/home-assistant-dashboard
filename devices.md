@@ -29,6 +29,8 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Hallway | Hallway light | IKEA → Matter (`light.hallway_light`, motion-controlled) |
 | Hallway | Hallway motion sensor | IKEA → Matter |
 | Hallway | Main Door Sensor | IKEA → Matter |
+| Hallway | Radiator (manual valve head, 0–5, not smart) | Modelled via `input_number.hallway_radiator_setting` (`ha/packages/heating_cost.yaml`) |
+| Kitchen | Radiator (manual valve head, 0–5, not smart) | Modelled via `input_number.kitchen_radiator_setting` (set by hand in the dashboard, Climate tab) |
 | Hallway | ~~IKEA DIRIGERA hub~~ | Removed 2026-11-24 (returned); replaced by the SONOFF Dongle Max as Thread border router |
 | Studio | Studio Lamp — one lamp, 3 IKEA bulbs (Alexa "Studio Lamp 1–3") | IKEA → Matter (HA light group) |
 | Studio | Studio Light (ceiling) | IKEA → Matter |

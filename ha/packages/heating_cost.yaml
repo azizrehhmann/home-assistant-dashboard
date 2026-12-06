@@ -1,0 +1,365 @@
+# Heating cost estimate. Every radiator becomes a "% open" signal, one EUR factor calibrated from the ista bill
+# converts accumulated %·h into EUR:
+#   tado rooms    : sensor.<room>_heating_power (valve demand, %)
+#   kitchen, hall : not smart; clamp(k × (knob temperature − outdoor), 0, 100) from the knob setting helpers.
+#                   Knob 0 = off, 1 ≈ 12 °C, then +4 °C per step (5 ≈ 28 °C). Set them once by hand in the dashboard.
+#   k (%/°C)      : learned from the tado rooms over 7 days (mean power ÷ mean gap to outdoor), 0.35 until then.
+#   factor        : input_number.heating_cost_sum ÷ input_number.heating_demand_sum, grown each time the ista
+#                   EcoTrend integration publishes a month (sensor.ista_heating_cost, renamed after install).
+# Everything about ista degrades to "unavailable" until that integration exists. All figures are estimates.
+# Remember: after the first deploy set input_number.hallway_radiator_setting and kitchen_radiator_setting once.
+
+input_number:
+  kitchen_radiator_setting:
+    name: Kitchen radiator knob
+    min: 0
+    max: 5
+    step: 0.5
+    mode: slider
+    icon: mdi:radiator
+  hallway_radiator_setting:
+    name: Hallway radiator knob
+    min: 0
+    max: 5
+    step: 0.5
+    mode: slider
+    icon: mdi:radiator
+  # Running totals for the calibration (the automation below adds one published ista month at a time).
+  # max is far above the spec's 1e6 so a few heating seasons of %·h cannot overflow set_value.
+  heating_cost_sum:
+    name: Heating cost, calibrated months
+    unit_of_measurement: EUR
+    min: 0
+    max: 1000000000
+    step: 0.001
+    mode: box
+    icon: mdi:cash
+  heating_demand_sum:
+    name: Heating demand, calibrated months
+    unit_of_measurement: "%h"
+    min: 0
+    max: 1000000000
+    step: 0.001
+    mode: box
+    icon: mdi:radiator
+  heating_calibration_months:
+    name: Heating calibration months
+    min: 0
+    max: 1000
+    step: 1
+    mode: box
+    icon: mdi:calendar-check
+  heating_last_calibrated_month:
+    # yyyymm of the last calibration, so a restart that re-publishes the same bill is ignored
+    name: Last heating calibration month
+    min: 0
+    max: 999999
+    step: 1
+    mode: box
+    icon: mdi:calendar-check
+
+utility_meter:
+  heating_demand_month:
+    name: Heating demand month
+    unique_id: heating_demand_month
+    source: sensor.heating_demand
+    cycle: monthly
+
+template:
+  - sensor:
+      - name: Outdoor temperature
+        unique_id: outdoor_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('weather.forecast_home', 'temperature') | float(none) }}"
+        availability: "{{ state_attr('weather.forecast_home', 'temperature') | float(none) is not none }}"
+
+      # Mean over the tado rooms whose valve entity is available.
+      - name: Tado heating power mean
+        unique_id: tado_heating_power_mean
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:radiator
+        state: >-
+          {% set ns = namespace(v=[]) %}
+          {% for r in ['living_room', 'bedroom', 'studio', 'bathroom'] %}
+            {% set x = states('sensor.' ~ r ~ '_heating_power') | float(none) %}
+            {% if x is not none %}{% set ns.v = ns.v + [x] %}{% endif %}
+          {% endfor %}
+          {{ (ns.v | sum / ns.v | length) | round(1) if ns.v else 0 }}
+        availability: >-
+          {{ ['sensor.living_room_heating_power', 'sensor.bedroom_heating_power', 'sensor.studio_heating_power',
+              'sensor.bathroom_heating_power'] | select('has_value') | list | length > 0 }}
+
+      # Mean (setpoint − outdoor), floored at 0 per room; rooms that are off (no setpoint) are skipped.
+      - name: Tado heating gap
+        unique_id: tado_heating_gap
+        unit_of_measurement: °C
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        state: >-
+          {% set o = states('sensor.outdoor_temperature') | float(0) %}
+          {% set ns = namespace(v=[]) %}
+          {% for r in ['living_room', 'bedroom', 'studio', 'bathroom'] %}
+            {% set sp = state_attr('climate.' ~ r, 'temperature') | float(none) %}
+            {% if sp is not none %}{% set ns.v = ns.v + [[sp - o, 0] | max] %}{% endif %}
+          {% endfor %}
+          {{ (ns.v | sum / ns.v | length) | round(2) if ns.v else 0 }}
+        availability: >-
+          {{ states('sensor.outdoor_temperature') | float(none) is not none
+             and ['climate.living_room', 'climate.bedroom', 'climate.studio', 'climate.bathroom']
+                 | map('state_attr', 'temperature') | map('float', none) | select('is_number') | list | length > 0 }}
+
+      # k = 7-day mean power ÷ 7-day mean gap; fallback 0.35 when the gap is small or the statistics do not exist yet.
+      - name: Radiator k
+        unique_id: radiator_k
+        unit_of_measurement: "%/°C"
+        icon: mdi:chart-line
+        state: >-
+          {% set p = states('sensor.tado_heating_power_mean_7d') | float(none) %}
+          {% set g = states('sensor.tado_heating_gap_7d') | float(none) %}
+          {{ ([[p / g, 0.05] | max, 3] | min) | round(3) if p is not none and g is not none and g >= 2 else 0.35 }}
+        attributes:
+          learned: >-
+            {% set p = states('sensor.tado_heating_power_mean_7d') | float(none) %}
+            {% set g = states('sensor.tado_heating_gap_7d') | float(none) %}
+            {{ p is not none and g is not none and g >= 2 }}
+
+      # Virtual valve opening of the two manual radiators.
+      - name: Kitchen heating power est
+        unique_id: kitchen_heating_power_est
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:radiator
+        state: >-
+          {% set s = states('input_number.kitchen_radiator_setting') | float(0) %}
+          {% set o = states('sensor.outdoor_temperature') | float(0) %}
+          {% set k = states('sensor.radiator_k') | float(0.35) %}
+          {{ 0 if s <= 0 else ([[k * (12 + (s - 1) * 4 - o), 0] | max, 100] | min) | round(1) }}
+        availability: >-
+          {{ states('input_number.kitchen_radiator_setting') | float(none) is not none
+             and states('sensor.outdoor_temperature') | float(none) is not none }}
+      - name: Hallway heating power est
+        unique_id: hallway_heating_power_est
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:radiator
+        state: >-
+          {% set s = states('input_number.hallway_radiator_setting') | float(0) %}
+          {% set o = states('sensor.outdoor_temperature') | float(0) %}
+          {% set k = states('sensor.radiator_k') | float(0.35) %}
+          {{ 0 if s <= 0 else ([[k * (12 + (s - 1) * 4 - o), 0] | max, 100] | min) | round(1) }}
+        availability: >-
+          {{ states('input_number.hallway_radiator_setting') | float(none) is not none
+             and states('sensor.outdoor_temperature') | float(none) is not none }}
+
+      # Sum of the six accumulated demands. Unavailable unless all six exist, so a restart never makes it drop.
+      - name: Heating demand
+        unique_id: heating_demand
+        unit_of_measurement: "%h"
+        state_class: total_increasing
+        icon: mdi:radiator
+        state: >-
+          {{ (['living_room', 'bedroom', 'studio', 'bathroom', 'kitchen', 'hallway']
+              | map('regex_replace', '^(.*)$', 'sensor.heating_demand_\\1') | map('states') | map('float', 0) | sum) | round(3) }}
+        attributes:
+          tado: >-
+            {{ (['living_room', 'bedroom', 'studio', 'bathroom']
+                | map('regex_replace', '^(.*)$', 'sensor.heating_demand_\\1') | map('states') | map('float', 0) | sum) | round(3) }}
+          manual: >-
+            {{ (['kitchen', 'hallway']
+                | map('regex_replace', '^(.*)$', 'sensor.heating_demand_\\1') | map('states') | map('float', 0) | sum) | round(3) }}
+        availability: >-
+          {{ ['living_room', 'bedroom', 'studio', 'bathroom', 'kitchen', 'hallway']
+             | map('regex_replace', '^(.*)$', 'sensor.heating_demand_\\1') | select('has_value') | list | length == 6 }}
+
+      # EUR per %h; unavailable until the first ista month is calibrated.
+      - name: Heating EUR per demand
+        unique_id: heating_eur_per_demand
+        unit_of_measurement: EUR/%h
+        icon: mdi:cash
+        state: >-
+          {{ (states('input_number.heating_cost_sum') | float(0) / states('input_number.heating_demand_sum') | float(1)) | round(8) }}
+        availability: >-
+          {{ states('input_number.heating_demand_sum') | float(0) > 0 and states('input_number.heating_cost_sum') | float(0) > 0 }}
+
+      - name: Heating cost month to date
+        unique_id: heating_cost_month_to_date
+        unit_of_measurement: EUR
+        icon: mdi:cash-clock
+        state: >-
+          {{ (states('sensor.heating_demand_month') | float(0) * states('sensor.heating_eur_per_demand') | float(0)) | round(2) }}
+        availability: >-
+          {{ states('sensor.heating_demand_month') | float(none) is not none
+             and states('sensor.heating_eur_per_demand') | float(none) is not none }}
+        attributes:
+          estimate: true
+          calibration: "{{ 'calibrated' if states('input_number.heating_calibration_months') | float(0) >= 2 else 'rough' }}"
+
+      # Month to date + current 7-day pace × days left. The pace is the 7-day change divided by the days the statistic
+      # really covers (age_coverage_ratio × 7), so the first days after deploy are not under-counted; below ~4 h of
+      # data it falls back to the month-to-date average pace.
+      - name: Heating cost forecast
+        unique_id: heating_cost_forecast
+        unit_of_measurement: EUR
+        icon: mdi:cash-fast
+        state: >-
+          {% set mtd = states('sensor.heating_cost_month_to_date') | float(0) %}
+          {% set f = states('sensor.heating_eur_per_demand') | float(0) %}
+          {% set n = now() %}
+          {% set start = n.replace(day=1, hour=0, minute=0, second=0, microsecond=0) %}
+          {% set nxt = (start + timedelta(days=32)).replace(day=1) %}
+          {% set rem = (nxt - n).total_seconds() / 86400 %}
+          {% set el = [(n - start).total_seconds() / 86400, 0.5] | max %}
+          {% set d7 = states('sensor.heating_demand_7d') | float(none) %}
+          {% set cov = state_attr('sensor.heating_demand_7d', 'age_coverage_ratio') | float(0) %}
+          {% if d7 is not none and cov >= 0.025 %}
+            {{ (mtd + [d7, 0] | max / (7 * [cov, 1] | min) * f * rem) | round(2) }}
+          {% else %}
+            {{ (mtd / el * (el + rem)) | round(2) }}
+          {% endif %}
+        availability: "{{ states('sensor.heating_cost_month_to_date') | float(none) is not none }}"
+        attributes:
+          estimate: true
+          calibration: "{{ 'calibrated' if states('input_number.heating_calibration_months') | float(0) >= 2 else 'rough' }}"
+
+      # Optional (only if the flat has an ista hot-water meter). Last published ista hot-water month, scaled from an average 30.44-day month to this month's length.
+      - name: Hot water cost forecast
+        unique_id: hot_water_cost_forecast
+        unit_of_measurement: EUR
+        icon: mdi:water-boiler
+        state: >-
+          {% set start = now().replace(day=1) %}
+          {% set days = ((start + timedelta(days=32)).replace(day=1) - start).days %}
+          {{ (states('sensor.ista_hot_water_cost') | float(0) * days / 30.44) | round(2) }}
+        availability: "{{ states('sensor.ista_hot_water_cost') | float(0) > 0 }}"  # flats without an ista hot-water meter stay unavailable
+        attributes:
+          estimate: true
+
+sensor:
+  - platform: statistics
+    name: Tado heating power mean 7d
+    unique_id: tado_heating_power_mean_7d
+    entity_id: sensor.tado_heating_power_mean
+    state_characteristic: mean
+    max_age:
+      days: 7
+    sampling_size: 20000
+  - platform: statistics
+    name: Tado heating gap 7d
+    unique_id: tado_heating_gap_7d
+    entity_id: sensor.tado_heating_gap
+    state_characteristic: mean
+    max_age:
+      days: 7
+    sampling_size: 20000
+  - platform: statistics
+    name: Heating demand 7d
+    unique_id: heating_demand_7d
+    entity_id: sensor.heating_demand
+    state_characteristic: change
+    max_age:
+      days: 7
+    sampling_size: 20000
+  # one integration sensor per radiator -> sensor.heating_demand_<radiator> (%·h)
+  - platform: integration
+    name: Heating demand living room
+    unique_id: heating_demand_living_room
+    source: sensor.living_room_heating_power
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+  - platform: integration
+    name: Heating demand bedroom
+    unique_id: heating_demand_bedroom
+    source: sensor.bedroom_heating_power
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+  - platform: integration
+    name: Heating demand studio
+    unique_id: heating_demand_studio
+    source: sensor.studio_heating_power
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+  - platform: integration
+    name: Heating demand bathroom
+    unique_id: heating_demand_bathroom
+    source: sensor.bathroom_heating_power
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+  - platform: integration
+    name: Heating demand kitchen
+    unique_id: heating_demand_kitchen
+    source: sensor.kitchen_heating_power_est
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+  - platform: integration
+    name: Heating demand hallway
+    unique_id: heating_demand_hallway
+    source: sensor.hallway_heating_power_est
+    unit_time: h
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 5}  # keeps counting while a valve sits at a constant value (e.g. 0 %)
+
+automation:
+  - id: heating_cost_calibrate
+    alias: Heating cost · calibrate from the ista bill
+    description: >-
+      When ista publishes a new heating cost, add that month's cost and the modelled demand of the month that just ended
+      (utility meter last_period) to the running sums. A month whose cost-per-demand is more than 3× off the running
+      factor is logged and skipped. Runs at most once per calendar month, so restarts don't double-count.
+      shortcut: if two months in a row cost exactly the same, the state doesn't change and that month is skipped; fine for a running ratio.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.ista_heating_cost
+        not_to:
+          - unknown
+          - unavailable
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state | float(0) > 0
+             and (now().year * 100 + now().month) != states('input_number.heating_last_calibrated_month') | int(0) }}
+    variables:
+      cost: "{{ trigger.to_state.state | float(0) }}"
+      demand: "{{ state_attr('sensor.heating_demand_month', 'last_period') | float(0) }}"
+      cost_sum: "{{ states('input_number.heating_cost_sum') | float(0) }}"
+      demand_sum: "{{ states('input_number.heating_demand_sum') | float(0) }}"
+      running: "{{ cost_sum / demand_sum if demand_sum > 0 and cost_sum > 0 else 0 }}"
+      ratio: "{{ cost / demand if demand > 0 else 0 }}"
+      accept: "{{ demand > 0 and (running == 0 or running / 3 <= ratio <= running * 3) }}"
+    actions:
+      - choose:
+          - conditions: "{{ accept }}"
+            sequence:
+              - action: input_number.set_value
+                target: {entity_id: input_number.heating_cost_sum}
+                data: {value: "{{ cost_sum + cost }}"}
+              - action: input_number.set_value
+                target: {entity_id: input_number.heating_demand_sum}
+                data: {value: "{{ demand_sum + demand }}"}
+              - action: input_number.set_value
+                target: {entity_id: input_number.heating_calibration_months}
+                data: {value: "{{ states('input_number.heating_calibration_months') | float(0) + 1 }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.heating_last_calibrated_month}
+        data: {value: "{{ now().year * 100 + now().month }}"}
+      - action: logbook.log
+        data:
+          name: Heating calibration
+          entity_id: sensor.heating_cost_month_to_date
+          message: >-
+            {{ 'Added' if accept else 'Skipped' }} ista month: {{ cost | round(2) }} EUR for {{ demand | round(0) }} %h
+            ({{ ratio | round(6) }} EUR/%h{{ ', running ' ~ (running | round(6)) if running else '' }}).

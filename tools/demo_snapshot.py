@@ -22,7 +22,7 @@ ATTRS = {"friendly_name", "device_class", "unit_of_measurement", "supported_colo
          "manual_control_active", "current_humidity", "volume_level", "is_volume_muted", "media_title", "media_artist",
          "fan_speed", "id", "last_triggered", "entity_id", "options", "min", "max", "step", "has_date", "has_time",
          "icon", "installed_version", "latest_version", "title", "hvac_modes", "min_temp", "max_temp", "battery_level",
-         "min_color_temp_kelvin", "max_color_temp_kelvin", "preset_mode", "preset_modes", "oscillating", "percentage"}
+         "min_color_temp_kelvin", "max_color_temp_kelvin", "preset_mode", "preset_modes", "oscillating", "percentage", "state_class", "calibration", "estimate", "learned", "tado", "manual"}
 BAD_ID = re.compile(r"\d{10,}|fritz|gmail|@|iphone|phone|(^|[._])(ip|mac|ssid|bssid|wifi|gps)([._]|$)|device_tracker|bridge_x_\d")  # bridge_x_<serial> is a device serial
 AUTO_KEYS = ("id", "alias", "description", "mode", "triggers", "conditions", "actions")
 EMAIL = r"[\w.+-]+@[\w-]+\.[\w.-]+"

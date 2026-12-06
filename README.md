@@ -16,6 +16,7 @@ Rebuilding a flat's smart home on Home Assistant (HA Green) with a liquid-glass,
   - Appliances Echo card: volume slider and mute per Echo Dot.
   - Music tab: real now-playing and controls from the Echo Dots, one room or Everywhere, your YouTube Music playlists, liked songs and search (via Music Assistant) played on Spotify through Alexa, plus Spotify by name. Setup in `deploy.md`.
   - Climate: Boost/Timer countdown ("until 14:32 · 18 min left") stored in `input_datetime.climate_timer_<room>` (`ha/packages/climate_timers.yaml`), plus an "All thermometers" card.
+- **Energy card:** Home shows heating cost so far this month, a month forecast and (if ista has a hot-water meter) hot water, with a detail sheet of past ista months. Model and calibration: `ha/packages/heating_cost.yaml`; kitchen and hallway radiators are modelled from knob settings on the Climate tab.
 - `ha/dashboards/home.yaml`: fallback dashboard with built-in cards only.
 - `ha/automations.yaml`: snapshot of the live automations. Home Assistant is the master copy (edit them in the dashboard's Automations tab or HA's editor); refresh with `tools/pull_automations.sh`.
 - `ha/packages/`: `climate_timers.yaml` (Boost/Timer end times), helpers (vacation, wake-up light, Roborock rooms), scenes, the remote script, and `vacation_automations.yaml` (not installed yet).
