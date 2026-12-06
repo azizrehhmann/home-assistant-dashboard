@@ -1,0 +1,11 @@
+{
+  "domain": "ista_compare",
+  "name": "ista comparison",
+  "after_dependencies": ["ista_ecotrend"],
+  "codeowners": [],
+  "documentation": "https://github.com/azizrehhmann/home-assistant-dashboard",
+  "issue_tracker": "https://github.com/azizrehhmann/home-assistant-dashboard/issues",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.1.0"
+}

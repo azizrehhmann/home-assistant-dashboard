@@ -1,0 +1,3 @@
+# ista heating vs "average comparable user" (custom component ista_compare; needs the core ista EcoTrend integration).
+sensor:
+  - platform: ista_compare

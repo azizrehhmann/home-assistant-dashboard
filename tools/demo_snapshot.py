@@ -41,6 +41,8 @@ def scrub_states(raw):
             continue
         if "_segment_" in eid or re.search(r"(tv_lights|thermometer|govee).*_(connection_mode|connectivity|last_changed|snapshot|music_mode|music_sensitivity)|rate_limit", eid):  # Govee strip segments + diagnostics: never shown, only size
             continue
+        if eid == "sensor.ista_heating_vs_average":  # real kWh: replaced by synthetic_ista() in main()
+            continue
         if eid.startswith("button.") and "washing" not in eid:  # only the washer buttons are used; the rest is size
             continue
         a = {k: v for k, v in s["attributes"].items() if k in ATTRS or (eid.startswith("sensor.rabot_") and k in RABOT_ATTRS)}
@@ -49,6 +51,26 @@ def scrub_states(raw):
         out.append({"entity_id": eid, "state": s["state"], "attributes": a,
                     "last_changed": s["last_changed"]})  # last_updated is never read from the snapshot (~35 KB)
     return out
+
+
+def synthetic_ista(today=None):
+    """sensor.ista_heating_vs_average with INVENTED numbers (~26 % below average). The real kWh never reach the public repo."""
+    today = today or datetime.date.today()
+    avg = [1650, 1450, 1050, 600, 250, 120, 90, 90, 200, 600, 1100, 1500]  # kWh per calendar month, Jan..Dec
+    monthly = []
+    for i in range(13):  # oldest -> newest: the 13 months before this one
+        n = today.year * 12 + today.month - 14 + i
+        y, m = divmod(n, 12)
+        a = avg[m]
+        monthly.append({"month": f"{y}-{m + 1:02d}", "you_kwh": round(a * (0.74 + 0.05 * ((i * 7) % 5 - 2) / 2)),
+                        "avg_kwh": None if i == 12 else a})  # the newest month has no average yet
+    w = monthly[:12]
+    you, av = sum(x["you_kwh"] for x in w), sum(x["avg_kwh"] for x in w)
+    return {"entity_id": "sensor.ista_heating_vs_average", "state": str(round(you / av * 100)),
+            "attributes": {"unit_of_measurement": "%", "friendly_name": "ista heating vs average", "monthly": monthly,
+                           "you_12m": you, "avg_12m": av, "latest_month": monthly[-1]["month"],
+                           "latest_you_kwh": monthly[-1]["you_kwh"], "latest_avg_kwh": None},
+            "last_changed": today.isoformat() + "T00:00:00+00:00"}
 
 
 def mask(v):
@@ -90,7 +112,7 @@ def main():
     token = (Path.home() / ".config" / "ha-token").read_text().strip()
     req = urllib.request.Request(URL + "/api/states", headers={"Authorization": "Bearer " + token})
     raw = json.load(urllib.request.urlopen(req, timeout=20))
-    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw), "automations": autos()}
+    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw) + [synthetic_ista()], "automations": autos()}
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
     check(blob)
     page = PAGE.read_text()

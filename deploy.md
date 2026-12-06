@@ -213,6 +213,10 @@ The dashboard and packages use these IDs. For each one: Settings → Entities �
   1. Copy the folder to `/config/custom_components/rabot_account/` (SSH app or Samba) and restart Home Assistant.
   2. Settings → Devices & services → **Add integration** → "Rabot Energy account (unofficial)" → log in with your Rabot portal email and password (typed here in HA only; they stay in this HA's config).
   3. Check: device **Rabot** with `sensor.rabot_meter_reading`, `sensor.rabot_month_cost_to_date`, `sensor.rabot_pending_settlement`, `sensor.rabot_open_balance` and the others. If Rabot rejects the saved password later, HA asks you to log in again.
+- `ha/custom_components/ista_compare/` + `ha/packages/ista_compare.yaml`: **ista heating vs average** (`sensor.ista_heating_vs_average`, % of ista's "average comparable user", with monthly kWh, 12-month totals and latest month as attributes). It only reads data the core ista EcoTrend integration has already downloaded (no extra login, no network).
+  1. `scp -r ha/custom_components/ista_compare` to `/config/custom_components/` and `ha/packages/ista_compare.yaml` to `/config/packages/`.
+  2. `ha core check`, then restart Home Assistant.
+  3. Check `sensor.ista_heating_vs_average`. The comparison is kWh only, and ista does not publish how "comparable user" is defined. It uses the core integration's internal `runtime_data`, so it may break on HA updates (the sensor then goes unavailable and logs one warning).
 - Check: Settings → Devices & services → **Helpers** lists them all.
 - The Vacation button on the Home view links to `/dashboard-home/security`. If your dashboard's URL isn't `dashboard-home`, change that one line.
 

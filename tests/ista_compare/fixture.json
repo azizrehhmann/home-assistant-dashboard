@@ -1,0 +1,382 @@
+{
+ "consumptions": [
+  {
+   "date": {
+    "month": 2,
+    "year": 2027
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "27",
+     "additionalValue": "30,0",
+     "averageConsumption": null,
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 1,
+    "year": 2027
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "45",
+     "additionalValue": "50,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "100,0",
+      "averageConsumptionValue": "91"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 12,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "37",
+     "additionalValue": "40,5",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "90,0",
+      "averageConsumptionValue": "82"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": null,
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 11,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "0",
+     "additionalValue": "0,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "20,0",
+      "averageConsumptionValue": "18"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 10,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "9",
+     "additionalValue": "10,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "30,0",
+      "averageConsumptionValue": "27"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 9,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 8,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "5",
+     "additionalValue": "5,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "10,0",
+      "averageConsumptionValue": "9"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 7,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "5",
+     "additionalValue": "5,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "10,0",
+      "averageConsumptionValue": "9"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 6,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "5",
+     "additionalValue": "5,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "10,0",
+      "averageConsumptionValue": "9"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 5,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "9",
+     "additionalValue": "10,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "20,0",
+      "averageConsumptionValue": "18"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 4,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "18",
+     "additionalValue": "20,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "40,0",
+      "averageConsumptionValue": "36"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 3,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "27",
+     "additionalValue": "30,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "60,0",
+      "averageConsumptionValue": "55"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 2,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "36",
+     "additionalValue": "40,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "80,0",
+      "averageConsumptionValue": "73"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  },
+  {
+   "date": {
+    "month": 1,
+    "year": 2026
+   },
+   "readings": [
+    {
+     "type": null,
+     "unit": null,
+     "value": null,
+     "additionalValue": null,
+     "averageConsumption": null,
+     "comparedConsumption": null
+    },
+    {
+     "type": "heating",
+     "unit": "Units",
+     "value": "55",
+     "additionalValue": "60,0",
+     "averageConsumption": {
+      "additionalAverageConsumptionValue": "120,0",
+      "averageConsumptionValue": "109"
+     },
+     "comparedConsumption": null
+    }
+   ]
+  }
+ ],
+ "costs": []
+}
