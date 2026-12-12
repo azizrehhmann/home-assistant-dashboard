@@ -63,9 +63,10 @@ script:
       saved place, a stop, a station, an address or a town. Saved places: "Aziz's work",
       "Hatice's work", "city centre" and "home". Each option has the leave time, the first stop to
       walk to, boarding time with live delay, the lines, number of changes, arrival (planned and
-      live), duration, and whether it is cancelled. Use it for questions like "when is the next
-      bus to the city centre", "how do I get to work", "I need to be in Frankfurt by 9". On an
-      error the result has error and message: relay the message.
+      live), duration, and whether it is cancelled. With arrive_by the options are ordered
+      latest-first, so the first one is the latest that still arrives on time. Use it for
+      questions like "when is the next bus to the city centre", "how do I get to work", "I need
+      to be in Frankfurt by 9". On an error the result has error and message: relay the message.
     fields:
       destination:
         name: Destination
@@ -268,7 +269,10 @@ script:
           trips: >-
             {%- set skip = ['WALK', 'BIKE', 'CAR', 'RENTAL', 'CAR_PARKING'] -%}
             {%- set ns = namespace(out=[]) -%}
-            {%- for it in (trip_res.content.itineraries | default([]))[:3] -%}
+            {#- arrive_by: Transitous lists earliest-first; put the latest arrival first (UTC ISO strings sort as text) -#}
+            {%- set its = trip_res.content.itineraries | default([]) -%}
+            {%- set its = its | sort(attribute='endTime', reverse=true) if arrive_by | default(false) in [true, 'true', 'True'] else its -%}
+            {%- for it in its[:3] -%}
               {%- set legs = it.legs | default([]) -%}
               {%- set rides = legs | rejectattr('mode', 'in', skip) | list -%}
               {%- set r0 = rides[0] if rides else {} -%}

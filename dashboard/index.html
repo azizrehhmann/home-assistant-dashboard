@@ -121,6 +121,11 @@ h2 .end{margin-left:auto}
 .card.wide{grid-column:1/-1}
 .card h3{margin:0;font-family:var(--font-d);font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dep{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--hair);font-size:14px}.dep>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dep .lb{font-weight:600;font-size:12px;text-align:center;padding:3px 0;border-radius:8px;background:var(--hair);color:var(--fg)}.dep .lb.tS{color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.dep .lb.tR{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.dep .mn{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.dep .mn em{font-style:normal;color:var(--warn);margin-left:6px;font-size:12px}.dep.cx>span:nth-child(2){text-decoration:line-through;color:var(--fg-3)}.dep.cx .mn{color:var(--bad);font-size:12px}
+.dep.trr{width:100%;text-align:left;grid-template-columns:58px minmax(0,1fr) auto;align-items:start;padding:10px 4px}.dep.trr:hover{background:var(--hair)}.dep.trr>span:nth-child(2){white-space:normal}.dep.trr .lb{margin-top:1px;padding:3px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dep.trr .hs{display:block;overflow-wrap:anywhere}.dep.trr small{display:block;color:var(--fg-3);font-size:12px;margin-top:1px}.dep.trr .mn{text-align:right}.dep.trr .mn.late{color:var(--warn)}.dep.trr .mn small{font-weight:400}.dep.trr .mn em{margin-left:4px}
+.trx{padding:2px 4px 10px 72px;font-size:13px}.trx .ts{display:flex;justify-content:space-between;gap:10px;padding:4px 0 4px 14px;border-left:2px solid var(--hair);color:var(--fg-2)}.trx .ts b{color:var(--fg)}.trx .ts .tm{font-variant-numeric:tabular-nums;white-space:nowrap}.trx .ts .tm.late{color:var(--warn)}
+.seg.trs{border-radius:20px}.seg.trs button{white-space:normal;min-width:0;line-height:1.2;border-radius:17px;padding:8px 10px}
+.trf{display:flex;gap:6px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}.trf::-webkit-scrollbar{display:none}.trf button{flex:none;padding:6px 12px;border-radius:999px;background:var(--hair);font-size:13px;font-weight:600;color:var(--fg-2)}.trf button[aria-pressed="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.12),inset 0 1px 0 var(--glass-edge),0 0 0 1.5px var(--accent)}
+[data-transit]{cursor:pointer}[data-transit]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cm{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--hair);font-size:14px}.cm .vin{margin:0;min-width:0}.cm input[type=time].vin{width:auto}.cm .r2c{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.cm .r2c>input[type=text]{grid-column:1/-1}.cm .r2c>input[type=time]{justify-self:start}.cm .sw{margin-left:0}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--hair);font-size:14px}
 .kv:first-of-type{border-top:0}
@@ -669,7 +674,61 @@ function depCard(){const secs=(LIVE.transit||[]).map(t=>{
   const rows=t.deps.filter(d=>depCx(d)||depT(d)>Date.now()-6e4).slice(0,4).map(d=>{const m=Math.round((depT(d)-Date.now())/6e4),late=depLate(d),cx=depCx(d),k=d.mode==='SUBURBAN'?'tS':/^(REGIONAL_RAIL|LONG_DISTANCE|HIGHSPEED_RAIL|NIGHT_RAIL)$/.test(d.mode)?'tR':'';
     return `<div class="dep${cx?' cx':''}"><span class="lb ${k}">${esc(depLabel(d))}</span><span>${esc(d.headsign||'')}</span><span class="mn">${cx?'cancelled':m<1?'now':m>60?depT(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):m+' min'}${!cx&&late>=1?`<em>+${late}</em>`:''}</span></div>`}).join('');
   return `<small class="note" style="display:block;margin-top:10px">${esc(t.stop)}</small>${rows||'<p class="note" style="margin:6px 0 0">No departures soon</p>'}`}).join('');
-  return secs?`<div class="card glass"><h3>Departures</h3>${secs}</div>`:''}
+  return secs?`<div class="card glass" role="button" tabindex="0" data-transit aria-haspopup="dialog" aria-label="Departures, show more"><h3>Departures</h3>${secs}</div>`:''}
+/* Departures sheet: drawTransit() only renders from TR (survives HA state pushes); fetches + 60 s refresh run from openTransit until closeSheet -> trStop */
+const TR={tab:0,flt:'',open:null,data:[],err:[],trips:{},demo:[],upd:0,busy:0,gen:0,ctl:[],timer:null};
+const trT=(d)=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+const trShort=(h)=>String(h||'').replace(/\s+(Haupt)?bahnhof$/i,'')||String(h||'');
+const trBold=/^(Frankfurt \(Main\) Hauptbahnhof|Hanau Hauptbahnhof|Hanau Marktplatz)\b/;
+function trStops(){const v=(id)=>{const x=LIVE.st(id);return x&&x.state!=='unknown'&&x.state!=='unavailable'?x.state:''};
+  return [0,1].map(i=>({i,id:v('input_text.transit_home_stop'+(i?'_2':'')),name:v('input_text.transit_home_stop'+(i?'_2_name':'_name'))||'Stop '+(i+1)})).filter(s=>s.id)}
+function trRows(i){const raw=DEMO?TR.demo[i]:TR.data[i]||(LIVE.st('sensor.transit_departures'+(i?'_2':''))?.attributes.stopTimes),n=Date.now();
+  return (Array.isArray(raw)?raw:[]).filter(d=>depCx(d)||depT(d)>n-6e4).slice(0,20)}
+/* demo: no network and no demo blob room, so repeat the 5 synthetic sensor rows into ~12 per stop, re-anchored to now */
+function trDemo(){TR.demo=[0,1].map(i=>{const src=LIVE.st('sensor.transit_departures'+(i?'_2':''))?.attributes.stopTimes||[];if(!src.length)return [];
+  const t0=Math.min(...src.map(depT)),span=Math.max(...src.map(depT))-t0,P=Math.ceil((span/6e4+12)/15)*15,sh=Math.max(0,Math.ceil((Date.now()+3*6e4-t0)/6e4)*6e4);
+  return Array.from({length:12},(_,j)=>{const b=src[j%src.length],k=Math.floor(j/src.length),mv=(x)=>new Date(new Date(x).getTime()+sh+k*P*6e4).toISOString(),p=b.place||{};
+    return {...b,tripId:`demo-${i}-${j}`,cancelled:b.cancelled&&!k,realTime:b.realTime||!!k,place:{...p,departure:mv(p.departure),scheduledDeparture:mv(p.scheduledDeparture),track:b.mode==='BUS'?undefined:/Frankfurt/.test(b.headsign)?'2':'1'}}}).sort((x,y)=>depT(x)-depT(y))})}
+function trDemoStops(d){const hs=d.headsign||'',late=depLate(d),t0=depT(d).getTime()-late*6e4,
+  names=/Frankfurt/.test(hs)?['Hanau Hauptbahnhof','Maintal Ost','Maintal West','Frankfurt-Mainkur','Frankfurt Ost']:/chtersbach/.test(hs)?['Langenselbold','Gelnhausen']:['Hanau Kurt-Blum-Platz','Hanau Nordstraße','Hanau Marktplatz','Hanau Forum'].filter(x=>x!==hs);
+  return [...names,hs].map((n,k)=>{const m=(k+1)*(d.mode==='BUS'?3:/Frankfurt/.test(hs)?4:7);return {n,t:new Date(t0+m*6e4),late}})}
+function trTrip(d){const k=d.tripId;if(!k||TR.trips[k])return;
+  if(DEMO){TR.trips[k]=trDemoStops(d);return}
+  TR.trips[k]='load';const c=new AbortController(),g=TR.gen,tm=setTimeout(()=>c.abort(),8e3);TR.ctl.push(c);
+  fetch('https://api.transitous.org/api/v5/trip?tripId='+encodeURIComponent(k),{signal:c.signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+    const l=(j.legs||[])[0],p=d.place||{},all=l?[l.from,...(l.intermediateStops||[]),l.to].filter(Boolean):[],t=(x)=>x.arrival||x.departure,h=depT(d).getTime();
+    let i=all.findIndex(x=>p.stopId&&x.stopId===p.stopId);if(i<0)i=all.findIndex(x=>x.name&&x.name===p.name);
+    // shortcut: unmatched home stop falls back to a time cut, wrong only if the feed shifts times by minutes
+    const rest=i<0?all.filter(x=>t(x)&&new Date(t(x)).getTime()>h):all.slice(i+1);
+    if(g===TR.gen)TR.trips[k]=rest.map(x=>{const a=t(x),sc=x.scheduledArrival||x.scheduledDeparture||a;return {n:x.name,t:new Date(a),late:Math.round((new Date(a)-new Date(sc))/6e4)}})},
+    ()=>{if(g===TR.gen)TR.trips[k]='err'}).finally(()=>{clearTimeout(tm);if(g===TR.gen&&sheetId==='transit')drawSheet()})}
+function trLoad(){if(DEMO){trDemo();return}
+  TR.ctl.forEach(c=>c.abort());TR.ctl=[];TR.busy=0;const g=++TR.gen;
+  trStops().forEach(s=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8e3);TR.ctl.push(c);TR.busy++;
+    fetch('https://api.transitous.org/api/v5/stoptimes?stopId='+encodeURIComponent(s.id)+'&n=20',{signal:c.signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(g!==TR.gen)return;TR.data[s.i]=j.stopTimes||[];TR.err[s.i]=0;TR.upd=Date.now()},()=>{if(g===TR.gen)TR.err[s.i]=1})
+     .finally(()=>{clearTimeout(tm);if(g===TR.gen){TR.busy=Math.max(0,TR.busy-1);if(sheetId==='transit')drawSheet()}})})}
+function trStop(){clearInterval(TR.timer);TR.timer=null;TR.gen++;TR.ctl.forEach(c=>c.abort());TR.ctl=[];TR.busy=0}
+function openTransit(from){trStop();Object.assign(TR,{tab:0,flt:'',open:null,data:[],err:[],trips:{},upd:Date.now()});trDemo();openSheet('transit',from);document.getElementById('sheet').scrollTop=0;trLoad();if(!DEMO)TR.timer=setInterval(trLoad,6e4)}
+function drawTransit(){const sh=document.getElementById('sheet'),top=sh.scrollTop,f=document.activeElement,fs=f&&sh.contains(f)?JSON.stringify({...f.dataset}):null,
+  stops=trStops(),cur=stops.find(s=>s.i===TR.tab)||stops[0],n=Date.now();
+  let body='<p class="note">No home stop is set.</p>';if(cur)TR.tab=cur.i;
+  if(cur){const i=cur.i,all=trRows(i),sh_=new Map(all.map(d=>[trShort(d.headsign),1]));if(TR.flt&&!sh_.has(TR.flt))TR.flt='';
+    const rows=all.filter(d=>!TR.flt||trShort(d.headsign)===TR.flt);
+    body=`${stops.length>1?`<div class="seg full trs" style="margin-top:14px">${stops.map(s=>`<button data-trtab="${s.i}" aria-pressed="${s.i===cur.i}">${esc(s.name)}</button>`).join('')}</div>`:`<div class="lbl">${esc(cur.name)}</div>`}
+     ${sh_.size>1?`<div class="trf" role="group" aria-label="Direction">${[['','All'],...[...sh_.keys()].map(k=>[k,k])].map(([k,l])=>`<button data-trf="${esc(k)}" aria-pressed="${TR.flt===k}">${esc(l)}</button>`).join('')}</div>`:'<div style="height:8px"></div>'}
+     ${rows.map(d=>{const p=d.place||{},m=Math.round((depT(d)-n)/6e4),late=depLate(d),cx=depCx(d),op=TR.open===d.tripId,k=d.mode==='SUBURBAN'?'tS':/^(REGIONAL_RAIL|LONG_DISTANCE|HIGHSPEED_RAIL|NIGHT_RAIL)$/.test(d.mode)?'tR':'',tk=p.track||p.scheduledTrack,
+        sc=new Date(p.scheduledDeparture||p.departure),inm=m<1?'now':m>=60?`in ${Math.floor(m/60)} h ${m%60} min`:`in ${m} min`,tp=TR.trips[d.tripId],
+        stopsHtml=!op?'':tp==='load'||!tp?'<p class="note">Loading stops…</p>':tp==='err'?'<p class="note">Stops are not available right now.</p>':!tp.length?'<p class="note">No further stops.</p>':
+          tp.map(x=>`<div class="ts"><span>${trBold.test(x.n)?`<b>${esc(x.n)}</b>`:esc(x.n)}</span><span class="tm${x.late>=1?' late':''}">${trT(x.t)}</span></div>`).join('');
+        return `<div><button class="dep trr${cx?' cx':''}" data-tr="${esc(d.tripId||'')}" data-tri="${all.indexOf(d)}" aria-expanded="${op}"><span class="lb ${k}">${esc(depLabel(d))}</span><span><span class="hs">${esc(d.headsign||'')}</span>${tk||late>=1?`<small>${[tk?'Platform '+esc(tk):'',late>=1?'planned '+trT(sc):''].filter(Boolean).join(' · ')}</small>`:''}</span>
+          <span class="mn${late>=1?' late':''}">${cx?'cancelled':`${trT(depT(d))}${late>=1?`<em>+${late}</em>`:''}<small>${inm}</small>`}</span></button>${op?`<div class="trx">${stopsHtml}</div>`:''}</div>`}).join('')||'<p class="note">No departures soon.</p>'}`}
+  const off=cur&&TR.err[cur.i];
+  sh.style.removeProperty('--glow');
+  sh.innerHTML=`<div class="hd"><div class="ico off">${ic('flow')}</div><div><b id="sheetTitle">Departures</b><small>From your home stops</small></div></div>${body}
+   <p class="note" style="margin:12px 0 0">${DEMO?'Demo · simulated departures':off?'Offline — showing cached':'Live · Transitous'} · updated ${trT(new Date(DEMO?n:TR.upd||n))}</p>
+   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-trrefresh${TR.busy?' disabled':''}>${TR.busy?'Refreshing…':'Refresh'}</button><button class="btn primary" data-close>Done</button></div>`;
+  sh.scrollTop=top;
+  if(fs){const t=[...sh.querySelectorAll('button')].find(x=>JSON.stringify({...x.dataset})===fs);t?.focus({preventScroll:true})}}
 function commuteCard(){const c=LIVE.commute;if(!c)return '';
   const tx=(id,v,l)=>`<input class="vin" type="text" data-it="${id}" value="${esc(v)}" placeholder="${l}" aria-label="${l}" autocomplete="off">`;
   return `<div class="card glass"><h3>Commute</h3>${c.people.map(p=>`<div class="cm"><b>${p.name}</b><span></span><div class="r2c">${tx('input_text.transit_work_'+p.id,p.work,p.name+"'s work place")}<input type="time" data-leave="${p.id}" value="${p.leave}" aria-label="${p.name} leave time" class="vin"><button class="sw" data-commute="${p.id}" aria-pressed="${p.alert}" aria-label="${p.name} delay alert"></button></div></div>`).join('')}
@@ -1152,7 +1211,7 @@ const PRESETS=[['Candle',2200],['Warm',2700],['Neutral',3000],['Cool',4000]];
 const SWATCHES=['#7d5cff','#ff2d55','#ff9500','#ffcc00','#34c759','#00c7be','#0a84ff','#ffffff'];
 function showSheet(from){sheetReturn=from;drawSheet();document.getElementById('sheetWrap').hidden=false;document.querySelector('#sheet [data-close]').focus()}
 function openSheet(id,from){sheetId=id;showSheet(from)}
-function closeSheet(){sheetId=null;document.getElementById('sheetWrap').hidden=true;sheetReturn?.focus?.()}
+function closeSheet(){if(sheetId==='transit')trStop();sheetId=null;document.getElementById('sheetWrap').hidden=true;sheetReturn?.focus?.()}
 
 /* vacation setup sheet; VD is the draft until "Start" */
 let VD=null;
@@ -1203,6 +1262,7 @@ function drawSheet(){
   if(sheetId==='music')return drawMusicSheet();
   if(sheetId.startsWith('auto:'))return drawAuto();
   if(sheetId.startsWith('hist:'))return drawHist();
+  if(sheetId==='transit')return drawTransit();
   if(sheetId==='rabot')return drawRabot();
   if(sheetId==='health')return drawHealth();
   const e=S[sheetId],g=glow(e);
@@ -1779,6 +1839,7 @@ function set(id,on,bri,k){const e=S[id];e.on=!!on;if(bri)e.bri=bri;if(k&&e.kelvi
 
 document.addEventListener('click',e=>{
   const wrap=document.getElementById('sheetWrap');if(e.target===wrap){closeSheet();return}
+  const tc=e.target.closest('[data-transit]');if(tc&&!e.target.closest('button')){openTransit(tc);return}
   const b=e.target.closest('button,a[data-jump]');if(!b)return;
   const d={...b.dataset},v=S[VAC]; // copy: render() morphs this very button in place, and a live dataset would change under the handler
   const keepOff=()=>toast('Vacation mode keeps lights and plugs off');
@@ -1792,6 +1853,10 @@ document.addEventListener('click',e=>{
   else if('vdgo' in d){startVacation()}
   else if('vacEnd' in d){endVac()}
   else if('vacNow' in d){S[VAC_ID].start=today();activateVac();update()}
+  else if(d.trtab!=null){TR.tab=+d.trtab;TR.flt='';TR.open=null;drawSheet()}
+  else if(d.trf!=null){TR.flt=d.trf;TR.open=null;drawSheet()}
+  else if(d.tr!=null){TR.open=TR.open===d.tr?null:d.tr;if(TR.open){const r=trRows(TR.tab).find(x=>x.tripId===d.tr);if(r)trTrip(r)}drawSheet()}
+  else if('trrefresh' in d){trLoad();drawSheet()}
   else if('rabot' in d){openSheet('rabot',b)}
   else if('health' in d){openSheet('health',b)}
   else if(d.hist){openHist(d.hist,b)}
@@ -1849,7 +1914,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.muvol){muVolSet(t.dataset.muvol,+t.value);return}
   if(sheetId==='vacation'&&t.id?.startsWith('vd-')){if(t.value)VD[{'vd-start':'start','vd-end':'end','vd-time':'robotTime'}[t.id]]=t.value;drawSheet();return}
   if(t.dataset.bri)update();else if(sheetId&&e.target.id?.startsWith('sh-')){update()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetId)closeSheet();if(e.key==='Enter'&&(e.target.id==='muQ'||e.target.id==='muS'))musicAct({mu:e.target.id==='muQ'?'play':'search'})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetId)closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-transit]')){e.preventDefault();openTransit(e.target)}if(e.key==='Enter'&&(e.target.id==='muQ'||e.target.id==='muS'))musicAct({mu:e.target.id==='muQ'?'play':'search'})});
 
 /* ---------- live mode: inside Home Assistant (Webpage dashboard, same origin) read and drive real entities ---------- */
 /* ---------- demo: no Home Assistant parent -> fake hass from the embedded scrubbed snapshot (tools/demo_snapshot.py), LIVE runs on it unchanged ---------- */
