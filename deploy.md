@@ -140,7 +140,8 @@ Check which app controls each device: **Tapo** or **Smart Life**.
   3. HA → Settings → Marketplace → install **LocalTuya** (`xZetsubou/hass-localtuya`) → restart.
   4. Add integration → LocalTuya → *no cloud* → Configure → Add a new device: it auto-discovers the plug. Friendly name "Balcony lights", local key, protocol **3.3**.
   5. Entities: **light** on DP 1 (name "Balcony lights" → `light.balcony_lights`, so no rename or switch-to-light helper needed), **sensor** on DP 19 (power, W, scaling 0.1). Other DPs: 18 current (mA), 20 voltage (×0.1 V), 9 countdown.
-  6. Set the area to Balcony; Settings → Voice assistants → Expose → add `light.balcony_lights` for Alexa.
+  6. Consumption: LocalTuya → Edit device → scan interval **30 s** (the plug doesn't push DP 19 reliably). Helper **Integral** "Balcony lights energy": source `sensor.balcony_lights_power`, method *left*, prefix k, time h, round 3, max sub-interval 5 min → `sensor.balcony_lights_energy`. Add it under Settings → Dashboards → Energy → Individual devices.
+  7. Set the area to Balcony; Settings → Voice assistants → Expose → add `light.balcony_lights` for Alexa.
   - Re-pairing the plug in the LEDVANCE app changes the local key: LocalTuya → Configure → Edit a device → new key.
   - Fallback: the cloud **Tuya** route above via Smart Life.
 

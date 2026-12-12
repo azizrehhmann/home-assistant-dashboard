@@ -38,7 +38,7 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Studio | Meross presence sensor, Matter-over-Thread, 3 zones | Matter over Thread |
 | Studio | Roborock Q5 Pro (dock) | Roborock |
 | Studio | Echo Dot | Alexa Devices |
-| Balcony | Balcony lights (LEDVANCE SMART+ Wi-Fi plug, Tuya-based) | LocalTuya (Marketplace, `xZetsubou/hass-localtuya`), fully local, no cloud account. Key from the LEDVANCE app (device → Home Assistant). `light.balcony_lights` (DP 1) + `sensor.balcony_lights_power` (DP 19) |
+| Balcony | Balcony lights (LEDVANCE SMART+ Wi-Fi plug, Tuya-based) | LocalTuya (Marketplace, `xZetsubou/hass-localtuya`), fully local, no cloud account. Key from the LEDVANCE app (device → Home Assistant). `light.balcony_lights` (DP 1) + `sensor.balcony_lights_power` (DP 19, polled every 30 s) + `sensor.balcony_lights_energy` (kWh, Integral helper) |
 | Living, Studio, Bedroom, Bathroom | tado° X radiator thermostats (temp + humidity) | tado X (community) + Matter |
 
 ## Pairing status (2026-11-25)
