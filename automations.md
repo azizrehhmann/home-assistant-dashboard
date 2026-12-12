@@ -69,6 +69,24 @@ Four automations feed one script, `script.remote_light` ("Remote · light action
 - Bottom, press: `scene.night`.
 - Bottom, hold: goodnight (see Motion and presence).
 
+**Bedroom right button** (BILRESA, Hatice's side, paired 2026-12-12; `event.bedroom_bilresa_dual_button_bedroom_right_button_1` top, `_2` bottom): same as the left button. Both entities are extra triggers on `remote_bedroom_dual_button` and `goodnight_bottom_button`, so every gesture above (including goodnight on bottom hold) works from either side.
+
+**Studio desk button** (`remote_studio_desk_button`, `ha/packages/buttons.yaml`; `event.studio_bilresa_dual_button_studio_desk_button_1` top, `_2` bottom):
+
+| Button | Press | Double press | Hold |
+|---|---|---|---|
+| Top | Toggle `light.studio_lights` | `light.studio_lamp` on at 40 % / 2700 K | `scene.focus` and Studio Echo do-not-disturb on |
+| Bottom | Boost studio heating: 25 ° for 30 min (`tado_x.set_climate_timer`, end time in `input_datetime.climate_timer_studio`) | Cancel the boost (`climate.studio` back to `auto`) | `light.studio_lights` off, do-not-disturb off, studio heating back to `auto` |
+
+**Living room sofa button** (`remote_living_room_sofa_button`, `ha/packages/buttons.yaml`; `event.living_room_bilresa_dual_button_living_room_button_1` top, `_2` bottom):
+
+| Button | Press | Double press | Hold |
+|---|---|---|---|
+| Top | Toggle `light.living_room_lights` | `light.living_room_lamp` on (it is an on/off plug, so no dimming: double press only switches it on) | `scene.movie` |
+| Bottom | Boost living room heating: 25 ° for 30 min (end time in `input_datetime.climate_timer_living_room`) | Cancel the boost (`climate.living_room` back to `auto`) | Goodnight: `script.good_night`, then living room and Studio heating at 17 ° until 06:30 (same as the bedroom bottom hold) |
+
+Both new automations use `mode: queued` and read `event_type` (`multi_press_1` = press, `multi_press_2` = double press, `long_press` = hold); release events are ignored.
+
 If turning feels reversed or the dual button's top/bottom are swapped, flip the marked `shortcut:` lines in `ha/packages/remotes.yaml`. For live dimming while turning, see the BILRESA integration in deploy.md B8.
 
 ## 4. Appliances
@@ -86,6 +104,8 @@ If turning feels reversed or the dual button's top/bottom are swapped, flip the 
 | **Air · fresh-air nudge when CO2 is high** (`fresh_air_nudge`) | `sensor.air_quality_co2` above 1000 ppm for 10 min, or 08:00 | Vacation off; CO2 is above 1000 ppm | Loop, once per hour, until CO2 is back at 1000 ppm or below (at most 16 rounds). Each round, if someone is home, it is 08:00-22:00 and the balcony door is closed: the Echo in the occupied room says "CO2 is at N ppm - open the balcony door for five minutes", and a push goes to whoever is home (Aziz's phone if he is home, Wifey's if she is home). Skipped while snoozed; the pushes have a **Snooze 2 h** button. | IKEA air-quality monitor, Echos, phones |
 | **Air · open the window when it is damp inside and drier outside** (`airing_nudge`, `ha/packages/air.yaml`) | `binary_sensor.airing_recommended_<room>` on for 20 min (living room, Studio, bedroom, bathroom) | 08:00-22:00; someone home; vacation off; not snoozed; not run in the last 2 h | Echo in the occupied room and push to whoever is home: "<Room> is at N % humidity - open the window for 5-10 minutes; the air outside is drier." Push has a **Snooze 2 h** button. Sensor on when room RH is at or above the threshold (living room, Studio 65 %, bedroom 60 %, bathroom 70 %), the room's absolute humidity is at least 2 g/m³ above outdoors, and outdoor temperature is above -10 °. | `sensor.abs_humidity_*`, `weather.forecast_home`, Echos, phones |
 | **Air · snooze the airing nudges for 2 h** (`air_nudge_snooze`) | Push action `AIR_SNOOZE` | none | `input_datetime.air_nudge_snooze_until` = now + 2 h; also silences the CO2 nudge's announcements. | phones |
+
+| **Heating · bathroom window pauses heating** (`bathroom_window_heating`, `ha/packages/climate_timers.yaml`) | `binary_sensor.bathroom_window` (MYGGBETT) on for 30 s, or off for 10 s | Open: bathroom heating not already off. Closed: `input_boolean.bathroom_heat_paused_by_window` is on | Open for 30 s: `climate.bathroom` off, and the helper turns on to remember that this automation switched it off. Closed for 10 s: `climate.bathroom` back to `auto` (tado schedule) and the helper turns off. If the heating was already off when the window opened, nothing changes and nothing is restored. tado's own open-window switch did not hold when tested on 2026-12-12, so HA does it. Mode restart. | MYGGBETT, tado X, `input_boolean.bathroom_heat_paused_by_window` |
 
 Heating timers: the wake-up light, goodnight and the dashboard's Boost all use `tado_x.set_climate_timer` and store the end time in `input_datetime.climate_timer_<room>` (`ha/packages/climate_timers.yaml`).
 

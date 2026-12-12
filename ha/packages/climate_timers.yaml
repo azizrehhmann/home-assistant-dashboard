@@ -5,3 +5,35 @@ input_datetime:
   climate_timer_studio: {name: Studio heating timer end, has_date: true, has_time: true}
   climate_timer_bedroom: {name: Bedroom heating timer end, has_date: true, has_time: true}
   climate_timer_bathroom: {name: Bathroom heating timer end, has_date: true, has_time: true}
+
+input_boolean:
+  bathroom_heat_paused_by_window: {name: Bathroom heating paused by window}
+
+automation:
+  - id: bathroom_window_heating
+    alias: Heating · bathroom window pauses heating
+    description: Window open for 30 s turns the bathroom heating off (only if it was on, and remembers that); closed for 10 s puts it back on the tado schedule. tado's own open-window switch did not hold when tested, so HA does it.
+    mode: restart
+    triggers:
+      - {trigger: state, entity_id: binary_sensor.bathroom_window, to: "on", for: "00:00:30", id: open}
+      - {trigger: state, entity_id: binary_sensor.bathroom_window, to: "off", for: "00:00:10", id: closed}
+    actions:
+      - choose:
+          - conditions:
+              - {condition: trigger, id: open}
+              - {condition: template, value_template: "{{ not is_state('climate.bathroom', 'off') }}"}
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.bathroom}
+                data: {hvac_mode: "off"}
+              - action: input_boolean.turn_on
+                target: {entity_id: input_boolean.bathroom_heat_paused_by_window}
+          - conditions:
+              - {condition: trigger, id: closed}
+              - {condition: state, entity_id: input_boolean.bathroom_heat_paused_by_window, state: "on"}
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.bathroom}
+                data: {hvac_mode: auto}
+              - action: input_boolean.turn_off
+                target: {entity_id: input_boolean.bathroom_heat_paused_by_window}

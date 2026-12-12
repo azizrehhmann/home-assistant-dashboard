@@ -314,6 +314,16 @@ Live bus and train connections by voice, departure boards and a commute delay al
 9. [x] Departures detail sheet (2026-12-12): tapping the Departures card opens a sheet with both home stops as tabs, direction filters, up to 20 departures (platform, delay, cancelled), and a tap on a row shows the stops along the way. The browser fetches Transitous directly (`/api/v5/stoptimes?n=20`, `/api/v5/trip`; CORS allows it, plain fetch without custom headers), refreshes every 60 s while open and stops on close; if Transitous fails it shows the 5 cached departures from the sensors. The demo builds its rows in JS (no extra embedded data).
 10. [x] "Arrive by" fix: Transitous lists arrive-by results earliest-first, so the script now sorts them latest-arrival-first; Claude now says e.g. "leave at 6:35, arriving 7:47" for "be there by 8" instead of the 5:56 train.
 
+## Phase F5: New IKEA Matter devices (done 2026-12-12)
+Five devices paired straight to HA over Matter (Thread, via the SONOFF border router): TIMMERFLOTTE temperature/humidity sensor, MYGGBETT door/window sensor, and three BILRESA dual buttons.
+
+1. [x] Renames (Settings → Devices & services → Matter → each device/entity): TIMMERFLOTTE → `sensor.hallway_temperature` and `sensor.hallway_humidity` (area Hallway); MYGGBETT → `binary_sensor.bathroom_window`, device class set to **window** (area Bathroom); the buttons keep their generated names `event.bedroom_bilresa_dual_button_bedroom_right_button_1/_2`, `event.studio_bilresa_dual_button_studio_desk_button_1/_2` and `event.living_room_bilresa_dual_button_living_room_button_1/_2`.
+2. [x] Assist exposure: `sensor.hallway_temperature`, `sensor.hallway_humidity` and `binary_sensor.bathroom_window` exposed (Settings → Voice assistants → Expose) so Claude/Assist can answer "is the bathroom window open?". New entities are not auto-exposed. Not exposed to Alexa.
+3. [x] Files: `ha/packages/buttons.yaml` is a **new package**, copied to `/config/packages/`; `ha/packages/climate_timers.yaml` now also holds `input_boolean.bathroom_heat_paused_by_window` and the `bathroom_window_heating` automation; `ha/automations.yaml` mirrors the bedroom right button into `remote_bedroom_dual_button` and `goodnight_bottom_button`.
+4. [x] Reload (no restart needed): Developer tools → YAML → reload **Input booleans** (the new helper), then **Automations**. Because `buttons.yaml` is a new package file, packages are re-read on the same YAML reload; if the two button automations don't appear, restart HA once.
+5. [x] Dashboard: the Hallway shows temperature and humidity, the Bathroom shows "Window open" (also in the demo snapshot).
+6. [x] Why HA handles the window: tado's own open-window detection switch did not hold when tested on 2026-12-12, so the automation turns the bathroom heating off after 30 s open and back to `auto` after 10 s closed. See `automations.md` section 5.
+
 ## Phase G: final check
 
 - [x] Every row in the Phase D table exists and is in the right area (Settings → Areas). (verified 2026-11-28: all room devices assigned; whole-home items like the Everywhere speaker group and light mode left without a room)

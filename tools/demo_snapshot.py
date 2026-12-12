@@ -43,7 +43,7 @@ def scrub_states(raw):
             continue
         if "_segment_" in eid or re.search(r"(tv_lights|thermometer|govee).*_(connection_mode|connectivity|last_changed|snapshot|music_mode|music_sensitivity)|rate_limit", eid):  # Govee strip segments + diagnostics: never shown, only size
             continue
-        if eid == "sensor.home_health" or eid.startswith(("sensor.abs_humidity_", "binary_sensor.airing_recommended_")) or eid == "script.good_night":
+        if eid == "sensor.home_health" or eid.startswith(("sensor.abs_humidity_", "binary_sensor.airing_recommended_")) or eid in ("script.good_night", "sensor.hallway_temperature", "sensor.hallway_humidity", "binary_sensor.bathroom_window"):
             continue  # replaced by synthetic_health() in main()
         if eid.startswith(("sensor.transit_", "input_text.transit_", "input_datetime.commute_", "input_boolean.commute_")):  # replaced by synthetic_transit() in main()
             continue
@@ -138,6 +138,9 @@ def synthetic_health():
     for r in ("living_room", "studio", "bedroom", "bathroom"):
         on = r == "bathroom"
         out.append(e(f"binary_sensor.airing_recommended_{r}", "on" if on else "off", {"rh": 72 if on else 50, "delta_gpm3": 6.7 if on else 0}))
+    out += [e("sensor.hallway_temperature", "19.6", {"unit_of_measurement": "°C", "friendly_name": "Hallway temperature"}),
+            e("sensor.hallway_humidity", "55", {"unit_of_measurement": "%", "friendly_name": "Hallway humidity"}),
+            e("binary_sensor.bathroom_window", "on", {"device_class": "window", "friendly_name": "Bathroom window"})]  # window open so the chip shows
     return out
 
 

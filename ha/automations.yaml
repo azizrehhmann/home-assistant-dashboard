@@ -572,6 +572,8 @@
     entity_id:
     - event.bedroom_dual_button_1
     - event.bedroom_dual_button_2
+    - event.bedroom_bilresa_dual_button_bedroom_right_button_1
+    - event.bedroom_bilresa_dual_button_bedroom_right_button_2
     not_from:
     - unavailable
     not_to:
@@ -691,7 +693,9 @@
     lowers living-room and studio heating to 17 C until 06:30.
   triggers:
   - trigger: state
-    entity_id: event.bedroom_dual_button_2
+    entity_id:
+    - event.bedroom_dual_button_2
+    - event.bedroom_bilresa_dual_button_bedroom_right_button_2
     not_from:
     - unavailable
     not_to:

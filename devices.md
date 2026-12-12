@@ -9,8 +9,10 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Bedroom | Bedroom light (ceiling) | IKEA → Matter |
 | Bedroom | Bedside Lamp, Bedside Lamp 2 | IKEA → Matter |
 | Bedroom | BILRESA dual button, BILRESA scroll wheel | IKEA → Matter (event entities) |
+| Bedroom | BILRESA dual button, right side of the bed (Hatice), paired 2026-12-12 | IKEA → Matter (`event.bedroom_bilresa_dual_button_bedroom_right_button_1` / `_2`); mirrors the left button |
 | Living | Living room light 1 + 2 (Alexa group "Living Room Ceiling") | IKEA → Matter |
 | Living | BILRESA scroll wheel | IKEA → Matter |
+| Living | BILRESA dual button by the sofa, paired 2026-12-12 | IKEA → Matter (`event.living_room_bilresa_dual_button_living_room_button_1` / `_2`) |
 | Living | Balcony door sensor (Alexa: "Living room door sensor") | IKEA → Matter |
 | Living | ALPSTUGA air quality monitor — online (Matter over Thread) | IKEA → Matter |
 | Living | Living room lamp | Wi-Fi (Tuya or Tapo) |
@@ -29,12 +31,15 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Hallway | Hallway light | IKEA → Matter (`light.hallway_light`, motion-controlled) |
 | Hallway | Hallway motion sensor | IKEA → Matter |
 | Hallway | Main Door Sensor | IKEA → Matter |
+| Hallway | TIMMERFLOTTE temperature and humidity sensor, paired 2026-12-12 | IKEA → Matter (`sensor.hallway_temperature`, `sensor.hallway_humidity`) |
+| Bathroom | MYGGBETT door/window sensor on the bathroom window, paired 2026-12-12 | IKEA → Matter (`binary_sensor.bathroom_window`, device class window); drives the bathroom window heating automation |
 | Hallway | Radiator (manual valve head, 0–5, not smart) | Modelled via `input_number.hallway_radiator_setting` (`ha/packages/heating_cost.yaml`) |
 | Kitchen | Radiator (manual valve head, 0–5, not smart) | Modelled via `input_number.kitchen_radiator_setting` (set by hand in the dashboard, Climate tab) |
 | Hallway | ~~IKEA DIRIGERA hub~~ | Removed 2026-11-24 (returned); replaced by the SONOFF Dongle Max as Thread border router |
 | Studio | Studio Lamp — one lamp, 3 IKEA bulbs (Alexa "Studio Lamp 1–3") | IKEA → Matter (HA light group) |
 | Studio | Studio Light (ceiling) | IKEA → Matter |
 | Studio | BILRESA scroll wheel | IKEA → Matter |
+| Studio | BILRESA dual button on the desk, paired 2026-12-12 | IKEA → Matter (`event.studio_bilresa_dual_button_studio_desk_button_1` / `_2`) |
 | Studio | Meross presence sensor, Matter-over-Thread, 3 zones | Matter over Thread |
 | Studio | Roborock Q5 Pro (dock) | Roborock |
 | Studio | Echo Dot | Alexa Devices |
@@ -42,7 +47,7 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Living, Studio, Bedroom, Bathroom | tado° X radiator thermostats (temp + humidity) | tado X (community) + Matter |
 
 ## Pairing status (2026-11-25)
-**In Home Assistant:** all IKEA lights (including Living Room Light 2 and Studio Light), the remotes, door and motion sensors, the ALPSTUGA, the Meross presence sensor, tado X, the Roborock, the Siemens washer, the 3 Echo Dots, the Kasa lamp, the rice cooker plug and the LEDVANCE balcony plug (paired 2026-12-12).
+**In Home Assistant:** all IKEA lights (including Living Room Light 2 and Studio Light), the remotes, door and motion sensors, the ALPSTUGA, the Meross presence sensor, tado X, the Roborock, the Siemens washer, the 3 Echo Dots, the Kasa lamp, the rice cooker plug and the LEDVANCE balcony plug (paired 2026-12-12), and five new IKEA Matter devices paired 2026-12-12: TIMMERFLOTTE (hallway), MYGGBETT (bathroom window) and three BILRESA dual buttons (bedroom right side, studio desk, living room sofa).
 
 **Still missing:** the Philips HTL3320 soundbar, and the Hisense TV as a media player (on/off already works through Alexa).
 

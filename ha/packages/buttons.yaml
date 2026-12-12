@@ -1,0 +1,121 @@
+# IKEA BILRESA dual buttons: Studio desk and Living room sofa.
+# Gestures: multi_press_1 = press, multi_press_2 = double press, long_press = hold. long_release and others are ignored.
+# Boost = same as the dashboard (tado_x 25 C / 30 min + input_datetime end time); cancel = climate.set_hvac_mode auto (back on schedule).
+automation:
+  - id: remote_studio_desk_button
+    alias: "Remote · Studio desk button"
+    description: >-
+      Studio desk dual button. Top: press toggles the studio lights, double press sets the studio lamp to 40 % warm (2700 K),
+      hold starts the Focus scene and Echo Studio do-not-disturb. Bottom: press boosts studio heating (25 C for 30 min),
+      double press cancels the boost, hold turns the studio lights off, ends do-not-disturb and cancels the boost.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - event.studio_bilresa_dual_button_studio_desk_button_1
+          - event.studio_bilresa_dual_button_studio_desk_button_2
+        not_from: [unavailable]
+        not_to: [unavailable, unknown]
+    variables:
+      ev: "{{ trigger.to_state.attributes.event_type }}"
+    actions:
+      - choose:
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_1' }}"
+            sequence:
+              - action: light.toggle
+                target: {entity_id: light.studio_lights}
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_2' }}"
+            sequence:
+              - action: light.turn_on
+                target: {entity_id: light.studio_lamp}
+                data: {brightness_pct: 40, color_temp_kelvin: 2700}
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'long_press' }}"
+            sequence:
+              - action: scene.turn_on
+                target: {entity_id: scene.focus}
+              - action: switch.turn_on
+                target: {entity_id: switch.echo_studio_do_not_disturb}
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'multi_press_1' }}"
+            sequence:
+              - action: tado_x.set_climate_timer
+                data: {entity_id: climate.studio, temperature: 25, duration: 30}
+              - action: input_datetime.set_datetime
+                target: {entity_id: input_datetime.climate_timer_studio}
+                data:
+                  datetime: "{{ (now() + timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M:%S') }}"
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'multi_press_2' }}"
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.studio}
+                data: {hvac_mode: auto}
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'long_press' }}"
+            sequence:
+              - action: light.turn_off
+                target: {entity_id: light.studio_lights}
+              - action: switch.turn_off
+                target: {entity_id: switch.echo_studio_do_not_disturb}
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.studio}
+                data: {hvac_mode: auto}
+
+  - id: remote_living_room_sofa_button
+    alias: "Remote · Living room sofa button"
+    description: >-
+      Living room sofa dual button. Top: press toggles the living room lights, double press turns the living room lamp on,
+      hold starts the Movie scene. Bottom: press boosts living room heating (25 C for 30 min), double press cancels the boost,
+      hold runs good night (script.good_night and living room and studio heating at 17 C until 06:30, same as the bedroom button).
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - event.living_room_bilresa_dual_button_living_room_button_1
+          - event.living_room_bilresa_dual_button_living_room_button_2
+        not_from: [unavailable]
+        not_to: [unavailable, unknown]
+    variables:
+      ev: "{{ trigger.to_state.attributes.event_type }}"
+    actions:
+      - choose:
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_1' }}"
+            sequence:
+              - action: light.toggle
+                target: {entity_id: light.living_room_lights}
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_2' }}"
+            sequence:
+              - action: light.turn_on
+                target: {entity_id: light.living_room_lamp}  # on/off plug: no dimming
+          - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'long_press' }}"
+            sequence:
+              - action: scene.turn_on
+                target: {entity_id: scene.movie}
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'multi_press_1' }}"
+            sequence:
+              - action: tado_x.set_climate_timer
+                data: {entity_id: climate.living_room, temperature: 25, duration: 30}
+              - action: input_datetime.set_datetime
+                target: {entity_id: input_datetime.climate_timer_living_room}
+                data:
+                  datetime: "{{ (now() + timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M:%S') }}"
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'multi_press_2' }}"
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.living_room}
+                data: {hvac_mode: auto}
+          - conditions: "{{ trigger.entity_id.endswith('_2') and ev == 'long_press' }}"
+            sequence:
+              # same actions as goodnight_bottom_button in ha/automations.yaml (keep in sync)
+              - action: script.good_night
+              - variables:
+                  mins: "{% set t = now().replace(hour=6, minute=30, second=0, microsecond=0) %}{% if t <= now() %}{% set t = t + timedelta(days=1) %}{% endif %}{{ [((t - now()).total_seconds() / 60) | round(0) | int, 1440] | min }}"
+              - repeat:
+                  for_each: [living_room, studio]
+                  sequence:
+                    - action: tado_x.set_climate_timer
+                      data:
+                        entity_id: "climate.{{ repeat.item }}"
+                        temperature: 17
+                        duration: "{{ mins }}"
+                    - action: input_datetime.set_datetime
+                      target: {entity_id: "input_datetime.climate_timer_{{ repeat.item }}"}
+                      data:
+                        datetime: "{{ (now() + timedelta(minutes=mins)).strftime('%Y-%m-%d %H:%M:%S') }}"
