@@ -324,6 +324,8 @@ Five devices paired straight to HA over Matter (Thread, via the SONOFF border ro
 5. [x] Dashboard: the Hallway shows temperature and humidity, the Bathroom shows "Window open" (also in the demo snapshot).
 6. [x] Why HA handles the window: tado's own open-window detection switch did not hold when tested on 2026-12-12, so the automation turns the bathroom heating off after 30 s open and back to `auto` after 10 s closed. See `automations.md` section 5.
 
+**tado sync fix (2026-12-12):** the tado X integration polled every 45 min (its free-tier default), so HA could lag the tado app by up to 45 min. The account's real quota is 1000 requests/day and a poll costs 3 calls (all extras off), so the integration's options now set `scan_interval` 360 s (≈720 calls/day, room for commands). The dashboard's Climate view shows one status per room (Window open · paused / Off / Boost · N min left / Manual / Away / Schedule, plus heating % or idle), "tado synced N min ago" and a Refresh button (`homeassistant.update_entity`, throttled to once per 60 s). The bathroom window automation re-reads tado 25 s after each command, retries once and pushes if tado didn't apply it.
+
 ## Phase G: final check
 
 - [x] Every row in the Phase D table exists and is in the right area (Settings → Areas). (verified 2026-11-28: all room devices assigned; whole-home items like the Everywhere speaker group and light mode left without a room)

@@ -346,6 +346,9 @@ main.enter>:nth-child(8){animation-delay:.28s}main.enter>:nth-child(9){animation
 .cc[data-mode=timer]{--ac:#f0a020}
 .cc[data-mode=boost]{--ac:#ff5a36}
 .cc[data-mode=off]{--ac:var(--fg-3);filter:saturate(.35)}
+.cc[data-mode=away]{--ac:var(--cool)}
+.csub .hp{color:var(--fg-2)}.csub .hp.on{color:#ff6a3d}
+.sync{display:flex;align-items:center;gap:10px;margin:-6px 0 14px;font-size:13px;color:var(--fg-2)}
 .cc::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 0 0,color-mix(in srgb,var(--ac) 12%,transparent),transparent 62%);pointer-events:none}
 .cc[data-mode=boost]::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-45%;height:75%;background:radial-gradient(50% 60% at 50% 100%,color-mix(in srgb,var(--ac) 55%,transparent),transparent);pointer-events:none;animation:heat 2.6s ease-in-out infinite}
 @keyframes heat{0%,100%{opacity:.35;transform:translateY(8px) scale(1)}50%{opacity:.8;transform:translateY(-6px) scale(1.06)}}
@@ -658,6 +661,7 @@ function roomCard(r){
   return `<a class="room glass" href="#rooms" data-jump="${r.id}">
    <div class="r1"><b>${r.name}</b>${cl?`<span class="pill">${cl.cur.toFixed(1)}°</span>`:''}</div>
    <div class="r2">${tot?`<span class="pill ${on?'warn':''}">${ic('bulb','sm')} ${on}/${tot}</span>`:''}
+   ${(hs=>hs?`<span class="pill ${hs.hot?'warn':''}">${ic('flame','sm')} ${hs.pill}</span>`:'')(c&&heatStatus(c,1))}
    ${cl&&cl.hum!=null?`<span class="pill">${ic('drop','sm')} ${Math.round(cl.hum)}%</span>`:''}
    ${doors?`<span class="pill warn">${wl} open</span>`:''}${occ?`<span class="pill ok">Occupied</span>`:''}${robot?`<span class="pill ok">${ic('robot','sm')} Cleaning</span>`:''}</div></a>`;
 }
@@ -1013,7 +1017,7 @@ function vRooms(){
     const sen=Object.keys(S).filter(k=>S[k].area===r.id&&S[k].kind);
     const ev=ids('event.',r.id), mp=ids('media_player.',r.id), c=S['climate.'+(r.id==='living'?'living_room':r.id)];
     const extra=[
-      ...(c?[infoTile('climate','Heating · tado°',`${c.cur.toFixed(1)}° now · ${c.hum}% humidity`,'',r.id==='living'?'living_room':r.id)]:[]),
+      ...(c?[infoTile('climate','Heating · tado°',(hs=>hs?`${hs.tx}${hs.act?' · '+hs.act:''}`:`${c.cur.toFixed(1)}° now · ${c.hum}% humidity`)(heatStatus(c,1)),'',r.id==='living'?'living_room':r.id)]:[]),
       ...(r.id==='living'?[(a=>a.available?infoTile('leaf','Air quality',`${a.rating||'—'} · CO₂ ${a.co2??'—'} ppm · PM2.5 ${a.pm25??'—'}`,'','aq'):infoTile('leaf','Air Quality Monitor','Offline · re-pair in IKEA app','off-line'))(S['sensor.air_quality_monitor'])]:[]),
       ...(r.id==='kitchen'?[`<a href="#appliances" style="color:inherit;text-decoration:none">${infoTile(/^running$/i.test(S['sensor.washer'].status)?lottieSlot(washerAnim(),40,'washer'):'washer','Washing machine',`${S['sensor.washer'].status} · ${S['sensor.washer'].power===false?'tap to control':'done '+S['sensor.washer'].finish}`,'on')}</a>`]:[]),
       ...(S[`sensor.${r.id}_thermometer`]?[thermoTile(S[`sensor.${r.id}_thermometer`],r.id+'_thermo')]:[]),
@@ -1029,11 +1033,22 @@ function vRooms(){
 }
 const hhmm=(ms)=>new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const minsLeft=(ms)=>Math.max(0,Math.ceil((ms-Date.now())/6e4));
+// one heating status per room, same order as the tado app: window pause > off > boost timer > manual > away > schedule
+function heatStatus(c,plain){if(c.hv==null)return null;
+  const t=+c.target.toFixed(1),run=c.until>Date.now(),hot=c.act==='heating'||c.pw>0;let tx,pill,tone;
+  if(c.wpause){tx='Window open · heating paused';pill='Paused';tone='off'}
+  else if(c.hv==='off'){tx='Off';pill='Off';tone='off'}
+  else if(run){tx=`Boost ${t}° · ${plain?minsLeft(c.until)+' min left':`<span data-left>${minsLeft(c.until)} min left</span>`}`;pill='Boost';tone='boost'}
+  else if(c.hv==='heat'){tx=`Manual · ${t}°`;pill='Manual';tone='timer'}
+  else if(c.pm==='away'){tx=`Away · ${t}°`;pill='Away';tone='away'}
+  else{tx=`Schedule · ${t}°`;pill='Schedule';tone='schedule'}
+  const act=tone==='off'?'':hot?`heating${c.pw>0?' '+Math.round(c.pw)+' %':''}`:'idle';
+  return {tx,pill,tone,act,hot:!!act&&hot,line:tx+(act?` · <span class="hp${hot?' on':''}">${act}</span>`:'')}}
 function climateCard(id){
-  const c=S[id], mode=({Schedule:'schedule',Timer:'timer',Boost:'boost',Off:'off'})[c.preset]||'schedule', timed=LIVE.on&&(c.preset==='Boost'||c.preset==='Timer');
-  const run=timed&&c.until>Date.now(), left=run?minsLeft(c.until):0;
-  const sub=timed?(run?`${c.preset} · ${+c.target.toFixed(1)}° · until ${hhmm(c.until)} · <span data-left>${left} min left</span>`:'Manual · set in tado app'):'';
-  return `<div class="card glass cc" data-mode="${mode}"><h3>${c.name}<span class="hd2">${c.heating?`<span class="flame" role="img" aria-label="Heating now">${ic('flame')}</span>`:''}<span class="pill">${c.preset}</span></span></h3>
+  const c=S[id], hs=heatStatus(c), mode=hs?hs.tone:({Schedule:'schedule',Timer:'timer',Boost:'boost',Off:'off'})[c.preset]||'schedule', timed=LIVE.on&&(c.preset==='Boost'||c.preset==='Timer');
+  const run=timed&&c.until>Date.now()&&!(hs&&hs.tone==='off'), left=run?minsLeft(c.until):0;
+  const sub=hs?hs.line:timed?(run?`${c.preset} · ${+c.target.toFixed(1)}° · until ${hhmm(c.until)} · <span data-left>${left} min left</span>`:'Manual · set in tado app'):'';
+  return `<div class="card glass cc" data-mode="${mode}"><h3>${c.name}<span class="hd2">${c.heating?`<span class="flame" role="img" aria-label="Heating now">${ic('flame')}</span>`:''}<span class="pill">${hs?hs.pill:c.preset}</span></span></h3>
    <div class="trow"><div class="temp">${cnt(c.cur,1,'t:'+id)}<sup>°C</sup></div>${run?`<div class="cring" data-until="${c.until}" style="--p:${Math.min(100,left/.3)}"><div><span><b>${left}</b><small>min</small></span></div></div>`:''}</div>
    ${sub?`<div class="csub" role="status">${sub}</div>`:''}
    <div class="kv"><span>${ic('drop')}Humidity</span><b>${c.hum}%</b></div>
@@ -1070,6 +1085,7 @@ function manualCard(){if(!LIVE.on)return '';const rows=[['kitchen','Kitchen'],['
    <p class="note" style="margin:8px 0 0">Set the same number as on the valve head. These radiators are not smart; their heat is estimated from the knob.</p></div>`}
 function vClimate(){
   return head('Climate',vacOn()?'tado° · 4 zones · Vacation: frost protection':LIVE.on?'tado° X · 4 radiators':'tado° · 4 zones · Geofencing: Away',`<button class="btn" data-tado="off">Turn off all rooms</button>${LIVE.on?'<button class="btn" data-tado="resume">Resume schedules</button>':''}<button class="btn primary" data-tado="boost">Boost heating</button>`)+`
+   ${LIVE.on&&LIVE.sync()?`<div class="sync">tado synced <b data-sync="${LIVE.sync()}">${LIVE.ago(LIVE.sync())}</b><button class="btn small" data-hrefresh>Refresh</button></div>`:''}
    <div class="grid">${ids('climate.').map(climateCard).join('')}
    ${manualCard()}${aqCard()}${airCard()}${thermoCard()}</div>
    ${heatCost()}`;
@@ -1203,7 +1219,8 @@ let enterT;
 function route(){const h=location.hash.slice(1),m=document.getElementById('main');view=RENDER[h]?h:'home';
   m.replaceChildren();m.classList.add('enter');clearTimeout(enterT);enterT=setTimeout(()=>m.classList.remove('enter'),900); // cards rise in on a view change only
   render();window.scrollTo(0,0)}
-function tick(){const c=document.getElementById('clock');if(c)c.textContent=new Date().toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+function tick(){document.querySelectorAll('[data-sync]').forEach(x=>x.textContent=LIVE.ago(+x.dataset.sync));
+ const c=document.getElementById('clock');if(c)c.textContent=new Date().toLocaleString(undefined,{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
   document.querySelectorAll('[data-until]').forEach(r=>{const l=minsLeft(+r.dataset.until);r.style.setProperty('--p',Math.min(100,l/.3));r.querySelector('b').textContent=l;
     r.closest('.cc')?.querySelectorAll('[data-left]').forEach(x=>x.textContent=l+' min left')})}
 setInterval(tick,5000);
@@ -1971,6 +1988,11 @@ const DEMO=(()=>{
       out[id]=[];for(let d=new Date(m.start_time).setHours(0,0,0,0);d<Date.now();d=new Date(d).setDate(new Date(d).getDate()+1)){const v=Array.from({length:24},(_,h)=>cv(id,d+h*36e5));
         out[id].push({start:d,end:d+864e5,mean:v.reduce((a,b)=>a+b)/24,min:Math.min(...v),max:Math.max(...v)})}}
     return Promise.resolve(out)};
+  // demo variety: one room per heating state, tado synced 4 min ago
+  {const T=(m)=>new Date(Date.now()+m*6e4),f=(d)=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ');
+   set('climate.studio','heat',{temperature:25,hvac_action:'heating',manual_control_active:true});set('input_datetime.climate_timer_studio',f(T(12)),{});set('sensor.studio_heating_power','35',{});
+   set('climate.bedroom','off',{hvac_action:'off'});set('climate.bathroom','off',{hvac_action:'off'});
+   ['living_room','studio','bedroom','bathroom'].forEach(r=>{const k='climate.'+r;hass.states={...hass.states,[k]:{...hass.states[k],last_reported:T(-4).toISOString()}}})}
   return {host:{hass},date:D.date};
 })();
 const LIVE=(()=>{
@@ -2010,6 +2032,8 @@ const LIVE=(()=>{
         const man=a.manual_control_active??s.state!=='auto',rm=id.slice(8),th=st(`input_datetime.climate_timer_${rm}`),u=ok(th)?new Date(th.state.replace(' ','T')).getTime():0;
         // shortcut: a helper time left over from an earlier dashboard timer is shown if tado is then set manually in its own app, until it expires
         e.until=u>Date.now()?u:null;e.heating=a.hvac_action==='heating';
+        e.hv=s.state;e.act=a.hvac_action;e.pm=a.preset_mode;e.pw=num(`sensor.${rm}_heating_power`)||0;
+        e.wpause=rm==='bathroom'&&(st('input_boolean.bathroom_heat_paused_by_window')?.state==='on'||(st('binary_sensor.bathroom_window')?.state==='on'&&s.state==='off'));
         e.preset=s.state==='off'?'Off':!man?'Schedule':e.target>=25?'Boost':'Timer';
         e.others=[['Matter',`sensor.${rm}_temperature`],['tado',`sensor.${rm}_temperature_2`],['Valve',`sensor.vanne_${rm}_device_temperature`],['Echo',`sensor.echo_${rm}_temperature`],['Govee',`sensor.${rm}_thermometer_temperature`]].map(([n,x])=>[n,num(x)]).filter(x=>x[1]!=null);
         L.snap[id]=snapOf(e)}
@@ -2080,6 +2104,8 @@ const LIVE=(()=>{
       if(d.cmode==='Boost'){call('tado_x','set_climate_timer',{entity_id:d.room,temperature:25,duration:30});e.target=25;stamp(d.room,e)}
       else{call('climate','set_hvac_mode',{entity_id:d.room,hvac_mode:d.cmode==='Off'?'off':'auto'});e.until=null}
       e.preset=d.cmode;L.snap[d.room]=snapOf(e);render();toast(d.cmode==='Boost'?`${e.name} boosting to 25° until ${hhmm(e.until)}`:`${e.name}: ${d.cmode==='Off'?'heating off':'back on schedule'}`);return true}
+    if('hrefresh' in d){if(Date.now()-(L.rAt||0)<6e4){toast('Just refreshed. Try again in a minute');return true}
+      L.rAt=Date.now();call('homeassistant','update_entity',{entity_id:Object.keys(S).filter(k=>k.startsWith('climate.'))});toast('Asking tado for fresh data');return true}
     if(d.tado){call('button','press',{entity_id:`button.home_${{boost:'boost_all',off:'turn_off_all',resume:'resume_schedules'}[d.tado]}`});
       // shortcut: assumes tado's home boost is 30 min, verify against the tado app
       if(d.tado==='boost')Object.keys(S).filter(k=>k.startsWith('climate.')).forEach(k=>stamp(k,S[k]));
@@ -2109,6 +2135,8 @@ const LIVE=(()=>{
     if('vacNow' in d){ib('vacation_mode',true);return true}
     return false};
   // every °C temperature sensor with a value, grouped by room (id → room); registered via st() so the 1 s poll sees changes
+  // last_updated only moves when tado data changes; last_reported moves on every poll
+  L.sync=()=>{const t=Object.keys(S).filter(k=>k.startsWith('climate.')).map(k=>{const s=H().states[k];return s?Date.parse(s.last_reported||s.last_updated||s.last_changed)||0:0});return t.length?Math.max(...t):0};
   L.thermo=()=>{const R=/(living_room|studio|bedroom|bathroom|kitchen|hallway|balcony)/,rooms={};let n=0;
     for(const id of Object.keys(H().states)){if(!id.startsWith('sensor.')||/fritz|_offset$/.test(id))continue;const s=H().states[id];
       if(s.attributes.device_class!=='temperature'||s.attributes.unit_of_measurement!=='°C'||!ok(s)||isNaN(+s.state))continue;st(id);
