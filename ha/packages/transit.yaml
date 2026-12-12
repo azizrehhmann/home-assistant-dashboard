@@ -1,0 +1,457 @@
+# Public transport (Hanau area): live connections from home or any saved place.
+# Data: Transitous https://api.transitous.org (community-run MOTIS 2 service, keyless, DELFI data with
+# realtime for all of Germany). Fair use: few requests, always with the User-Agent header below.
+#  - script.transit_connections: next 3 connections, also exposed to the voice assistant (LLM tool)
+#  - sensor.transit_departures / sensor.transit_departures_2: departure boards of the two home stops (raw `stopTimes` attribute for the dashboard)
+#  - automation: warns about a late/cancelled commute 45 min before leaving
+
+input_text:
+  transit_work_aziz: {name: "Aziz's work", max: 100}
+  transit_work_hatice: {name: "Hatice's work", max: 100}
+  transit_city_centre: {name: City centre, max: 100}
+  transit_home_stop: {name: Home stop id, max: 255}
+  transit_home_stop_name: {name: Home stop, max: 100}
+  transit_home_stop_2: {name: Home stop 2 id, max: 255}
+  transit_home_stop_2_name: {name: Home stop 2, max: 100}
+
+# no initial: on these, it would reset the user's values on every restart
+input_datetime:
+  commute_leave_aziz: {name: Aziz leaves for work, has_date: false, has_time: true}
+  commute_leave_hatice: {name: Hatice leaves for work, has_date: false, has_time: true}
+
+input_boolean:
+  commute_alert_aziz: {name: Aziz commute alert}
+  commute_alert_hatice: {name: Hatice commute alert}
+
+rest_command:
+  # bias_lat/bias_lon (home zone) make local places win over same-named ones elsewhere
+  transitous_geocode:
+    url: "https://api.transitous.org/api/v1/geocode?text={{ query | urlencode }}{% if bias_lat | default('') != '' %}&place={{ bias_lat }},{{ bias_lon }}{% endif %}"
+    method: GET
+    headers: {User-Agent: home-assistant-transit/0.1}
+    timeout: 6
+  # place per side: stop id OR lat/lon; time is ISO 8601 with offset
+  transitous_plan:
+    method: GET
+    headers: {User-Agent: home-assistant-transit/0.1}
+    timeout: 6
+    url: >-
+      {%- set p = ['numItineraries=3'] -%}
+      {%- if originId | default('') -%}
+        {%- set p = p + ['fromPlace=' ~ (originId | urlencode)] -%}
+      {%- elif originLat | default('') != '' -%}
+        {%- set p = p + ['fromPlace=' ~ originLat ~ ',' ~ originLon] -%}
+      {%- endif -%}
+      {%- if destId | default('') -%}
+        {%- set p = p + ['toPlace=' ~ (destId | urlencode)] -%}
+      {%- elif destLat | default('') != '' -%}
+        {%- set p = p + ['toPlace=' ~ destLat ~ ',' ~ destLon] -%}
+      {%- endif -%}
+      {%- if time | default('') -%}{%- set p = p + ['time=' ~ (time | urlencode)] -%}{%- endif -%}
+      {%- if arriveBy | default(0) | int(0) == 1 -%}{%- set p = p + ['arriveBy=true'] -%}{%- endif -%}
+      https://api.transitous.org/api/v5/plan?{{ p | join('&') }}
+
+script:
+  transit_connections:
+    alias: Transit · connections
+    icon: mdi:bus-clock
+    mode: parallel
+    max: 5
+    description: >-
+      Looks up public transport connections with live delays and returns the next 3 options.
+      Covers buses, trams, S-Bahn, regional trains and DB long-distance trains across Germany. Starts from home unless an origin is given. The destination (and origin) can be a
+      saved place, a stop, a station, an address or a town. Saved places: "Aziz's work",
+      "Hatice's work", "city centre" and "home". Each option has the leave time, the first stop to
+      walk to, boarding time with live delay, the lines, number of changes, arrival (planned and
+      live), duration, and whether it is cancelled. Use it for questions like "when is the next
+      bus to the city centre", "how do I get to work", "I need to be in Frankfurt by 9". On an
+      error the result has error and message: relay the message.
+    fields:
+      destination:
+        name: Destination
+        description: >-
+          Where to go: "Aziz's work", "Hatice's work", "city centre", "home", or any stop, station,
+          address or town.
+        required: true
+        example: Hatice's work
+        selector:
+          text:
+      origin:
+        name: Origin
+        description: Where to start. Leave empty to start from home. Same kinds of places as the destination.
+        required: false
+        selector:
+          text:
+      time:
+        name: Time
+        description: Departure time as HH:MM, 24 h. Leave empty for now. With arrive_by it is the arrival deadline.
+        required: false
+        example: "07:45"
+        selector:
+          text:
+      date:
+        name: Date
+        description: Date as YYYY-MM-DD. Leave empty for today (tomorrow if the time already passed today).
+        required: false
+        example: "2026-12-14"
+        selector:
+          text:
+      arrive_by:
+        name: Arrive by
+        description: True when the time is the latest arrival time instead of the departure time.
+        required: false
+        default: false
+        selector:
+          boolean:
+    sequence:
+      - variables:
+          t_eff: "{{ time | default('', true) | string | trim }}"
+          d_eff: >-
+            {%- if date | default('', true) -%}{{ date | string | trim }}
+            {%- elif t_eff and t_eff < now().strftime('%H:%M') -%}{{ (now() + timedelta(days=1)).strftime('%Y-%m-%d') }}
+            {%- endif -%}
+          # ISO 8601 with the local offset of that day (DST safe); empty = now
+          t_iso: >-
+            {%- if t_eff or d_eff -%}
+              {%- set dd = (strptime(d_eff, '%Y-%m-%d').date() - now().date()).days if d_eff else 0 -%}
+              {{ (today_at(t_eff or now().strftime('%H:%M')) + timedelta(days=dd)).isoformat() }}
+            {%- endif -%}
+          # one entry per place [origin, destination]: kind = home | query | ambiguous | unset
+          places: >-
+            {%- set ns = namespace(out=[]) -%}
+            {%- for raw in [origin | default('', true), destination | default('', true)] -%}
+              {%- set s = raw | string | lower | trim -%}
+              {%- if s in ['', 'home', 'zuhause', 'nach hause', 'at home', 'my home'] -%}
+                {%- set ns.out = ns.out + [{'kind': 'home', 'query': '', 'who': ''}] -%}
+              {%- elif 'work' in s or 'office' in s or 'arbeit' in s -%}
+                {%- set who = 'Hatice' if 'hatice' in s else ('Aziz' if 'aziz' in s else '') -%}
+                {%- set q = (states('input_text.transit_work_' ~ who | lower) | trim) if who else '' -%}
+                {%- if not who -%}
+                  {%- set ns.out = ns.out + [{'kind': 'ambiguous', 'query': '', 'who': ''}] -%}
+                {%- elif q in ['', 'unknown', 'unavailable'] -%}
+                  {%- set ns.out = ns.out + [{'kind': 'unset', 'query': '', 'who': who}] -%}
+                {%- else -%}
+                  {%- set ns.out = ns.out + [{'kind': 'query', 'query': q, 'who': who}] -%}
+                {%- endif -%}
+              {%- elif s in ['city centre', 'city center', 'town centre', 'innenstadt', 'stadtmitte'] -%}
+                {%- set cc = states('input_text.transit_city_centre') | trim -%}
+                {%- set ns.out = ns.out + [{'kind': 'query', 'query': cc if cc not in ['', 'unknown', 'unavailable'] else 'Hanau Marktplatz', 'who': ''}] -%}
+              {%- else -%}
+                {%- set ns.out = ns.out + [{'kind': 'query', 'query': raw | string | trim, 'who': ''}] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.out }}
+          # defaults = home coordinates; overridden below for looked-up places
+          o_id: ""
+          o_lat: "{{ state_attr('zone.home', 'latitude') }}"
+          o_lon: "{{ state_attr('zone.home', 'longitude') }}"
+          o_label: Home
+          d_id: ""
+          d_lat: "{{ state_attr('zone.home', 'latitude') }}"
+          d_lon: "{{ state_attr('zone.home', 'longitude') }}"
+          d_label: Home
+
+      - if:
+          - condition: template
+            value_template: "{{ places | selectattr('kind', 'eq', 'ambiguous') | list | count > 0 }}"
+        then:
+          - variables:
+              err: {error: ambiguous_work, message: "Ask whether Aziz's or Hatice's work is meant."}
+          - stop: Ambiguous work place
+            response_variable: err
+      - if:
+          - condition: template
+            value_template: "{{ places | selectattr('kind', 'eq', 'unset') | list | count > 0 }}"
+        then:
+          - variables:
+              err:
+                error: work_not_set
+                message: "{{ (places | selectattr('kind', 'eq', 'unset') | list)[0].who }}'s work address isn't set yet: set it on the dashboard."
+          - stop: Work place not set
+            response_variable: err
+
+      # origin lookup
+      - if:
+          - condition: template
+            value_template: "{{ places[0].kind == 'query' }}"
+        then:
+          - action: rest_command.transitous_geocode
+            continue_on_error: true
+            data:
+              query: "{{ places[0].query }}"
+              bias_lat: "{{ state_attr('zone.home', 'latitude') }}"
+              bias_lon: "{{ state_attr('zone.home', 'longitude') }}"
+            response_variable: loc_o
+          - if:
+              - condition: template
+                value_template: "{{ loc_o is not defined or loc_o.status | default(0) != 200 }}"
+            then:
+              - variables:
+                  err: {error: api, message: "The timetable service didn't answer."}
+              - stop: Transitous API error
+                response_variable: err
+          - variables:
+              o_first: >-
+                {% set c = loc_o.content %}{{ c[0] if c is sequence and c is not string and c | length > 0 else {} }}
+              o_id: "{{ o_first.id if o_first.type | default('') == 'STOP' else '' }}"
+              o_lat: "{{ '' if o_id else o_first.lat | default('') }}"
+              o_lon: "{{ '' if o_id else o_first.lon | default('') }}"
+              o_label: "{{ o_first.name | default(places[0].query) }}"
+          - if:
+              - condition: template
+                value_template: "{{ not o_first }}"
+            then:
+              - variables:
+                  err: {error: not_found, message: "No stop or address found for '{{ places[0].query }}'."}
+              - stop: Origin not found
+                response_variable: err
+
+      # destination lookup
+      - if:
+          - condition: template
+            value_template: "{{ places[1].kind == 'query' }}"
+        then:
+          - action: rest_command.transitous_geocode
+            continue_on_error: true
+            data:
+              query: "{{ places[1].query }}"
+              bias_lat: "{{ state_attr('zone.home', 'latitude') }}"
+              bias_lon: "{{ state_attr('zone.home', 'longitude') }}"
+            response_variable: loc_d
+          - if:
+              - condition: template
+                value_template: "{{ loc_d is not defined or loc_d.status | default(0) != 200 }}"
+            then:
+              - variables:
+                  err: {error: api, message: "The timetable service didn't answer."}
+              - stop: Transitous API error
+                response_variable: err
+          - variables:
+              d_first: >-
+                {% set c = loc_d.content %}{{ c[0] if c is sequence and c is not string and c | length > 0 else {} }}
+              d_id: "{{ d_first.id if d_first.type | default('') == 'STOP' else '' }}"
+              d_lat: "{{ '' if d_id else d_first.lat | default('') }}"
+              d_lon: "{{ '' if d_id else d_first.lon | default('') }}"
+              d_label: "{{ d_first.name | default(places[1].query) }}"
+          - if:
+              - condition: template
+                value_template: "{{ not d_first }}"
+            then:
+              - variables:
+                  err: {error: not_found, message: "No stop or address found for '{{ places[1].query }}'."}
+              - stop: Destination not found
+                response_variable: err
+
+      - action: rest_command.transitous_plan
+        continue_on_error: true
+        data:
+          originId: "{{ o_id }}"
+          originLat: "{{ o_lat }}"
+          originLon: "{{ o_lon }}"
+          destId: "{{ d_id }}"
+          destLat: "{{ d_lat }}"
+          destLon: "{{ d_lon }}"
+          time: "{{ t_iso }}"
+          arriveBy: "{{ 1 if arrive_by | default(false) in [true, 'true', 'True'] else 0 }}"
+        response_variable: trip_res
+      - if:
+          - condition: template
+            value_template: "{{ trip_res is not defined or trip_res.status | default(0) != 200 }}"
+        then:
+          - variables:
+              err: {error: api, message: "The timetable service didn't answer."}
+          - stop: Transitous API error
+            response_variable: err
+
+      # Transitous times are UTC ISO strings; shown as local HH:MM. Rides = every leg that is not walking/cycling.
+      - variables:
+          trips: >-
+            {%- set skip = ['WALK', 'BIKE', 'CAR', 'RENTAL', 'CAR_PARKING'] -%}
+            {%- set ns = namespace(out=[]) -%}
+            {%- for it in (trip_res.content.itineraries | default([]))[:3] -%}
+              {%- set legs = it.legs | default([]) -%}
+              {%- set rides = legs | rejectattr('mode', 'in', skip) | list -%}
+              {%- set r0 = rides[0] if rides else {} -%}
+              {%- set rl = legs[-1] if legs else {} -%}
+              {%- set ns2 = namespace(lines=[], cancelled=false) -%}
+              {%- for l in rides -%}
+                {#- drop a trailing train number such as "RB51 (15538)" -#}
+                {%- set lab = (l.displayName | default(l.routeShortName | default(''), true)) | string | regex_replace(' *\\(.*\\)$', '') | trim -%}
+                {%- set lab = ('Bus ' ~ lab if l.mode == 'BUS' else 'Tram ' ~ lab if l.mode == 'TRAM' else lab) if lab.isdigit() else lab -%}
+                {%- set ns2.lines = ns2.lines + [lab] -%}
+                {%- if l.cancelled | default(false) -%}{%- set ns2.cancelled = true -%}{%- endif -%}
+              {%- endfor -%}
+              {%- set delay = (((as_datetime(r0.startTime) - as_datetime(r0.scheduledStartTime)).total_seconds() // 60) | int) if r0.startTime is defined and r0.scheduledStartTime is defined else 0 -%}
+              {%- set ns.out = ns.out + [{
+                'leave': as_local(as_datetime(it.startTime)).strftime('%H:%M'),
+                'first_stop': r0['from'].name | default(none) if r0 else none,
+                'board': as_local(as_datetime(r0.scheduledStartTime)).strftime('%H:%M') if r0 else '',
+                'board_live': as_local(as_datetime(r0.startTime)).strftime('%H:%M') if r0 and r0.realTime | default(false) else none,
+                'delay_min': [delay, 0] | max,
+                'lines': ns2.lines,
+                'changes': it.transfers | default(0),
+                'arrive': as_local(as_datetime(rl.scheduledEndTime)).strftime('%H:%M') if rl else '',
+                'arrive_live': as_local(as_datetime(rl.endTime)).strftime('%H:%M') if rides and rides[-1].realTime | default(false) else none,
+                'duration': (it.duration | default(0)) // 60,
+                'cancelled': ns2.cancelled,
+                'track': (r0['from'].track | default(r0['from'].scheduledTrack | default(none))) if r0 else none
+              }] -%}
+            {%- endfor -%}
+            {{ ns.out }}
+      - variables:
+          result:
+            from: "{{ o_label }}"
+            to: "{{ d_label }}"
+            trips: "{{ trips }}"
+      - stop: Done
+        response_variable: result
+
+# Departure boards of the two nearest stops (1 = trains, 2 = buses). Polled by the refresh automation below, not by the timer.
+# The raw `stopTimes` attribute (n=5 keeps it ~10 KB, under the recorder's 16 KB limit) is read by the dashboard:
+# mode, displayName, headsign, realTime, cancelled, tripCancelled, place{departure, scheduledDeparture}.
+rest:
+  - resource: https://api.transitous.org/api/v5/stoptimes
+    params:
+      stopId: "{{ states('input_text.transit_home_stop') }}"
+      n: 5
+    headers:
+      User-Agent: home-assistant-transit/0.1
+    scan_interval: 86400
+    timeout: 10
+    sensor:
+      - name: Transit departures
+        unique_id: transit_departures
+        availability: "{{ states('input_text.transit_home_stop') | trim not in ['', 'unknown', 'unavailable'] }}"
+        json_attributes: [stopTimes]
+        value_template: >-
+          {%- set d = value_json.stopTimes | default([]) -%}
+          {%- if d | length == 0 -%}none
+          {%- else -%}{%- set x = d[0] -%}
+          {{ (as_local(as_datetime(x.place.departure)).strftime('%H:%M') ~ ' ' ~ ((x.displayName | default(x.routeShortName | default(''))) | regex_replace(' *\\(.*\\)$', '')) ~ ' → ' ~ (x.headsign | default('')))[:250] }}
+          {%- endif -%}
+
+  - resource: https://api.transitous.org/api/v5/stoptimes
+    params:
+      stopId: "{{ states('input_text.transit_home_stop_2') }}"
+      n: 5
+    headers:
+      User-Agent: home-assistant-transit/0.1
+    scan_interval: 86400
+    timeout: 10
+    sensor:
+      - name: Transit departures 2
+        unique_id: transit_departures_2
+        availability: "{{ states('input_text.transit_home_stop_2') | trim not in ['', 'unknown', 'unavailable'] }}"
+        json_attributes: [stopTimes]
+        value_template: >-
+          {%- set d = value_json.stopTimes | default([]) -%}
+          {%- if d | length == 0 -%}none
+          {%- else -%}{%- set x = d[0] -%}
+          {{ (as_local(as_datetime(x.place.departure)).strftime('%H:%M') ~ ' ' ~ ((x.displayName | default(x.routeShortName | default(''))) | regex_replace(' *\\(.*\\)$', '')) ~ ' → ' ~ (x.headsign | default('')))[:250] }}
+          {%- endif -%}
+
+automation:
+  - id: transit_departures_refresh
+    alias: Transit · refresh departures
+    description: Departure boards every 2 minutes in the daytime, only for the home stops that are set.
+    triggers:
+      - trigger: time_pattern
+        minutes: "/2"
+    conditions:
+      - condition: time
+        after: "05:00:00"
+        before: "23:59:59"
+      - condition: template
+        value_template: "{{ states('input_text.transit_home_stop') | trim != '' or states('input_text.transit_home_stop_2') | trim != '' }}"
+    actions:
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.transit_home_stop') | trim != '' }}"
+        then:
+          - action: homeassistant.update_entity
+            target: {entity_id: sensor.transit_departures}
+      - if:
+          - condition: template
+            value_template: "{{ states('input_text.transit_home_stop_2') | trim != '' }}"
+        then:
+          - action: homeassistant.update_entity
+            target: {entity_id: sensor.transit_departures_2}
+
+  - id: commute_delay_alert
+    alias: Transit · commute delay alert
+    description: >-
+      45 minutes before the saved leave time (Mon-Fri, person home, alert on, no vacation):
+      if the connection is cancelled or 5+ minutes late, push to the phone and speak on the Echo
+      in the occupied room, with the next working alternative.
+    mode: queued
+    triggers:
+      - trigger: time
+        at: {entity_id: input_datetime.commute_leave_aziz, offset: "-00:45:00"}
+        id: aziz
+      - trigger: time
+        at: {entity_id: input_datetime.commute_leave_hatice, offset: "-00:45:00"}
+        id: hatice
+    conditions:
+      - condition: time
+        weekday: [mon, tue, wed, thu, fri]
+      - condition: state
+        entity_id: input_boolean.vacation_mode
+        state: "off"
+      - condition: template
+        value_template: "{{ is_state('input_boolean.commute_alert_' ~ trigger.id, 'on') }}"
+      - condition: template
+        value_template: >-
+          {{ is_state('person.muhammad_aziz_ur_rehman', 'home') if trigger.id == 'aziz'
+             else is_state('person.wifey', 'home') }}
+    variables:
+      who: "{{ 'Aziz' if trigger.id == 'aziz' else 'Hatice' }}"
+      phone: "{{ 'notify.mobile_app_azizs_iphone' if trigger.id == 'aziz' else 'notify.mobile_app_iphone_wifey' }}"
+      leave: "{{ states('input_datetime.commute_leave_' ~ trigger.id)[:5] }}"
+    actions:
+      - action: script.transit_connections
+        data:
+          destination: "{{ who }}'s work"
+          time: "{{ leave }}"
+        response_variable: r
+      # quiet skip: error or nothing found
+      - condition: template
+        value_template: "{{ r is defined and r.error is not defined and (r.trips | default([]) | length) > 0 }}"
+      - variables:
+          best: >-
+            {%- set ns = namespace(b=none) -%}
+            {%- for t in r.trips -%}
+              {%- if ns.b is none and t.leave >= leave -%}{%- set ns.b = t -%}{%- endif -%}
+            {%- endfor -%}
+            {{ ns.b if ns.b is not none else r.trips[0] }}
+      - variables:
+          alt: >-
+            {%- set ns = namespace(seen=false, a=none) -%}
+            {%- for t in r.trips -%}
+              {%- if t == best -%}{%- set ns.seen = true -%}
+              {%- elif ns.seen and not t.cancelled and ns.a is none -%}{%- set ns.a = t -%}{%- endif -%}
+            {%- endfor -%}
+            {{ ns.a }}
+      - condition: template
+        value_template: "{{ best.cancelled or best.delay_min >= 5 }}"
+      - variables:
+          line: "{{ best.lines | join(' + ') if best.lines else 'connection' }}"
+          late_text: "{{ 'is cancelled' if best.cancelled else 'is ' ~ best.delay_min ~ ' minutes late' }}"
+          alt_text: >-
+            {%- if alt is not none -%}Leave at {{ alt.leave }} for the next one, arriving {{ alt.arrive_live | default(alt.arrive, true) }}.
+            {%- else -%}No alternative found.{%- endif -%}
+      - action: "{{ phone }}"
+        data:
+          title: "Commute: {{ line }} {{ 'cancelled' if best.cancelled else 'late' }}"
+          message: >-
+            {{ line }} {{ late_text }} at {{ best.first_stop | default('your stop', true) }}
+            (planned {{ best.board }}{% if best.board_live %}, now {{ best.board_live }}{% endif %}).
+            {{ alt_text }}
+      # same room choice as the washer announcement
+      - action: notify.send_message
+        target:
+          entity_id: >-
+            {% if is_state('binary_sensor.studio_presence','on') %}notify.echo_studio_speak
+            {% elif is_state('binary_sensor.kitchen_motion','on') or is_state('binary_sensor.echo_kitchen_presence','on') %}notify.echo_kitchen_speak
+            {% else %}notify.echo_living_room_speak{% endif %}
+        data:
+          message: "{{ who }}, your {{ line }} {{ late_text }} today. {{ alt_text }}"

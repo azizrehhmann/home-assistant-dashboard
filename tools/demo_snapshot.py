@@ -26,6 +26,7 @@ ATTRS = {"friendly_name", "device_class", "unit_of_measurement", "supported_colo
          "issues", "checked", "rh", "delta_gpm3", "humidity"}
 RABOT_ATTRS = {"reading_date", "recent_readings", "period_start", "period_end", "exchange_price", "month", "forecast_kwh", "monthly_history",
                "months", "current_month_expected_delta", "overdue_invoices", "sent_date", "invoice_type", "status"}  # read by the Electricity card; only kept on sensor.rabot_* so other entities' "status"/"month" stay out
+DEP_ATTRS = {"stopTimes"}  # raw Transitous departure list: only kept on sensor.transit_departures (real stop data otherwise)
 BAD_ID = re.compile(r"\d{10,}|fritz|gmail|@|iphone|phone|(^|[._])(ip|mac|ssid|bssid|wifi|gps)([._]|$)|device_tracker|bridge_x_\d")  # bridge_x_<serial> is a device serial
 AUTO_KEYS = ("id", "alias", "description", "mode", "triggers", "conditions", "actions")
 EMAIL = r"[\w.+-]+@[\w-]+\.[\w.-]+"
@@ -44,16 +45,50 @@ def scrub_states(raw):
             continue
         if eid == "sensor.home_health" or eid.startswith(("sensor.abs_humidity_", "binary_sensor.airing_recommended_")) or eid == "script.good_night":
             continue  # replaced by synthetic_health() in main()
+        if eid.startswith(("sensor.transit_", "input_text.transit_", "input_datetime.commute_", "input_boolean.commute_")):  # replaced by synthetic_transit() in main()
+            continue
         if eid == "sensor.ista_heating_vs_average":  # real kWh: replaced by synthetic_ista() in main()
             continue
         if eid.startswith("button.") and "washing" not in eid:  # only the washer buttons are used; the rest is size
             continue
-        a = {k: v for k, v in s["attributes"].items() if k in ATTRS or (eid.startswith("sensor.rabot_") and k in RABOT_ATTRS)}
+        a = {k: v for k, v in s["attributes"].items() if k in ATTRS or (eid.startswith("sensor.rabot_") and k in RABOT_ATTRS) or (eid.startswith("sensor.transit_departures") and k in DEP_ATTRS)}
         if eid.startswith("person."):
             a = {"friendly_name": a.get("friendly_name")}
         out.append({"entity_id": eid, "state": s["state"], "attributes": a,
                     "last_changed": s["last_changed"]})  # last_updated is never read from the snapshot (~35 KB)
     return out
+
+
+def synthetic_transit(now=None):
+    """Departures card + commute settings with INVENTED data (generic stop and work places), times relative to now."""
+    now = (now or datetime.datetime.now()).replace(second=0, microsecond=0)
+    # stop 1 = trains, stop 2 = buses: (minutes from now, mode, label, headsign, delay min, cancelled)
+    S1 = [(3, "REGIONAL_RAIL", "RB51 (15538)", "Frankfurt (Main) Hauptbahnhof", 0, False), (17, "REGIONAL_RAIL", "RB51 (15539)", "W\u00e4chtersbach Bahnhof", 4, False),
+          (33, "REGIONAL_RAIL", "RB51 (15540)", "Frankfurt (Main) Hauptbahnhof", 0, False), (46, "REGIONAL_RAIL", "RB51 (15541)", "W\u00e4chtersbach Bahnhof", 0, False),
+          (63, "REGIONAL_RAIL", "RB51 (15542)", "Frankfurt (Main) Hauptbahnhof", 0, False)]
+    S2 = [(5, "BUS", "6", "Hanau Freiheitsplatz", 0, False), (11, "BUS", "8", "Hanau Hauptbahnhof", 0, True),
+          (19, "BUS", "6", "Hanau-Gro\u00dfauheim Bahnhof", 0, False), (26, "BUS", "8", "Hanau Hauptbahnhof", 0, False),
+          (35, "BUS", "6", "Hanau Freiheitsplatz", 0, False)]
+    iso = lambda t: t.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def board(rows):
+        deps = []
+        for m, mode, label, dr, late, cx in rows:
+            t = now + datetime.timedelta(minutes=m)
+            deps.append({"mode": mode, "displayName": label, "headsign": dr, "realTime": not cx, "cancelled": cx,
+                         "place": {"departure": iso(t + datetime.timedelta(minutes=late)), "scheduledDeparture": iso(t)}})  # only the fields the card reads
+        return deps
+    d1, d2 = board(S1), board(S2)
+    state = lambda d: f"{(now + datetime.timedelta(minutes=S1[0][0] if d is d1 else S2[0][0])).strftime('%H:%M')} {d[0]['displayName'].split(' (')[0]} \u2192 {d[0]['headsign']}"
+    f = lambda eid, st, a=None: {"entity_id": eid, "state": st, "attributes": a or {}, "last_changed": now.isoformat()}
+    return [f("sensor.transit_departures", state(d1), {"stopTimes": d1}), f("sensor.transit_departures_2", state(d2), {"stopTimes": d2}),
+            f("input_text.transit_home_stop", "demo"), f("input_text.transit_home_stop_2", "demo"),
+            f("input_text.transit_home_stop_2_name", "Hanau-Wolfgang Vor der Pulverm\u00fchle"),
+            f("input_text.transit_home_stop_name", "Hanau-Wolfgang Bahnhof"), f("input_text.transit_work_aziz", "Frankfurt Hauptwache"),
+            f("input_text.transit_work_hatice", "Offenbach Marktplatz"), f("input_text.transit_city_centre", "Hanau Marktplatz"),
+            f("input_datetime.commute_leave_aziz", "07:30:00", {"has_time": True, "has_date": False}),
+            f("input_datetime.commute_leave_hatice", "08:00:00", {"has_time": True, "has_date": False}),
+            f("input_boolean.commute_alert_aziz", "on"), f("input_boolean.commute_alert_hatice", "on")]
 
 
 def synthetic_ista(today=None):
@@ -130,7 +165,7 @@ def main():
     token = (Path.home() / ".config" / "ha-token").read_text().strip()
     req = urllib.request.Request(URL + "/api/states", headers={"Authorization": "Bearer " + token})
     raw = json.load(urllib.request.urlopen(req, timeout=20))
-    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw) + [synthetic_ista()] + synthetic_health(), "automations": autos()}
+    data = {"date": datetime.date.today().isoformat(), "states": scrub_states(raw) + [synthetic_ista()] + synthetic_transit() + synthetic_health(), "automations": autos()}
     blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
     check(blob)
     page = PAGE.read_text()

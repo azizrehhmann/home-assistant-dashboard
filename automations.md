@@ -155,6 +155,14 @@ Helper: `input_boolean.azan_enabled` ("Azan").
 | **Health · alert when something breaks** (`health_alert`) | `sensor.home_health` changes (state or attributes); 08:00 | Not from/to unknown/unavailable (restarts never flood). Change: 08:00-22:00 | New issue: push to Aziz's phone listing only the new ones. List now empty (was not): "All OK again". 08:00: full list if any issue is open. | `sensor.home_health`, Aziz's phone |
 | **Health · Sunday digest** (`weekly_digest`) | Sunday 18:00 | none | Push to Aziz's phone: heating and electricity cost so far and forecast, open Rabot balance (if above 0), heating vs ista's average, open health issues or "No open issues". Non-numeric values are skipped. | `sensor.heating_cost_*`, `sensor.rabot_*`, `sensor.ista_heating_vs_average` |
 
+## 11. Public transport (`ha/packages/transit.yaml`)
+Data from Transitous (see deploy.md, Phase F4). Script `script.transit_connections` (destination, origin, time, date, arrive_by) returns the next 3 connections with live delays; it is exposed to Assist (Claude voice agent), not to Alexa. Departure boards: `sensor.transit_departures` and `sensor.transit_departures_2` (home stops set in `input_text.transit_home_stop[_2]`).
+
+| Name (id) | Trigger | Conditions | What happens | Devices |
+|---|---|---|---|---|
+| **Transit · refresh departures** (`transit_departures_refresh`) | Every 2 min | 05:00-24:00; at least one home stop id set | Updates the departure sensor of each home stop that has an id (the sensors do not poll on their own). | `sensor.transit_departures`, `sensor.transit_departures_2`, `input_text.transit_home_stop[_2]` |
+| **Transit · commute delay alert** (`commute_delay_alert`) | 45 min before `input_datetime.commute_leave_aziz` or `commute_leave_hatice` | Mon-Fri; vacation off; that person's `input_boolean.commute_alert_*` on; that person home | Looks up the connection to their work at the leave time. If it is cancelled or 5+ min late: push to that person's phone and a spoken message by name on the Echo in the occupied room, both with the next working alternative. Nothing is sent on a lookup error or when everything is on time. | `script.transit_connections`, `input_text.transit_work_aziz` / `_hatice`, `notify.mobile_app_azizs_iphone`, `notify.mobile_app_iphone_wifey`, Echo `_speak` |
+
 ---
 
 ## Known issues

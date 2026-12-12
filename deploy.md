@@ -1,6 +1,6 @@
 # Deployment guide: every device into Home Assistant
 
-> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. LEDVANCE balcony plug (2026-12-12). Claude voice agent via the "Jarvis Home" Alexa skill (2026-12-12). Left: Govee TV lights, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
+> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. LEDVANCE balcony plug (2026-12-12). Claude voice agent via the "Jarvis Home" Alexa skill (2026-12-12). Public transport via Transitous (2026-12-12). Left: Govee TV lights, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
 
 
 Target: **Home Assistant Green**, HA **2026.11 or newer**. Researched 2026-11-21; sources at the end.
@@ -299,6 +299,19 @@ Amazon stopped new Alexa-hosted skills on 2026-12-08, so the skill runs on AWS L
 - Troubleshooting: "There was a problem with the requested skill's response" with no CloudWatch log group means Alexa never reached the function (wrong endpoint, or Lambda region not supported). Test the Function URL with a POST: a wrong skill ID must return 403 `wrong skill`.
 - [ ] To do: account linking was done with the admin user. Create a non-admin HA user "Alexa skill" (Settings → People → Users, Administrator off), then disable and re-enable the skill in the Alexa app and log in as that user.
 - If the AWS account is ever upgraded to the paid plan, the function can move to eu-west-1 and the skill can use the plain Lambda ARN endpoint with handler `lambda_function.lambda_handler` instead.
+
+## Phase F4: Public transport via Transitous (done 2026-12-12)
+Live bus and train connections by voice, departure boards and a commute delay alert, all for Hanau and the rest of Germany.
+
+1. [x] Data source: **Transitous** (`api.transitous.org`, MOTIS 2). Keyless, all of Germany from DELFI data with realtime, community-run, so fair use: few requests, always with the User-Agent `home-assistant-transit/0.1`. Alternatives checked: the community DB API (`v6.db.transport.rest`) is gone, DB's own APIs block third-party clients, DB's official marketplace has no journey planning, and RMV's official API needs a key that is approved manually. RMV (`www.rmv.de/hapi`) stays the fallback if Transitous becomes unreliable.
+2. [x] Package `ha/packages/transit.yaml` copied to `/config/packages/`. The first install needs a restart because `rest:` and `rest_command:` are new. Script field selectors must be block style (`selector:` then `  text:`): the flow form `{text: {}}` was rejected by HA 2026.12 and disabled the script.
+3. [x] `script.transit_connections` (fields: destination, origin, time, date, arrive_by). Saved places: "Aziz's work", "Hatice's work" (`input_text.transit_work_aziz` / `_hatice`), "city centre" (`input_text.transit_city_centre`, Hanau Marktplatz by default) and "home". A plain "work" asks whose. Returns the next 3 trips: leave time, first stop, boarding time plus live, delay, lines, changes, arrival plus live, duration, cancelled, track. Exposed to Assist only (not Alexa).
+4. [x] Claude instructions (Phase F3, A3): these lines were added: `For bus and train questions use the Transit connections tool, never web search. Say the next two options: when to leave home, the line, number of changes and arrival time, and mention any delay or cancellation. The household is Aziz and Hatice; if someone says just "work", ask whose work.`
+5. [x] Departures: `sensor.transit_departures` (home stop 1, the train station) and `sensor.transit_departures_2` (home stop 2, the nearest bus stop). Stop ids and names live in `input_text.transit_home_stop[_2]` and `input_text.transit_home_stop[_2]_name`: set them in HA, not in git. Find an id with `https://api.transitous.org/api/v1/reverse-geocode?place=<lat>,<lon>&type=STOP`. `stoptimes` only accepts the id variant that the plan or reverse-geocode returns (some need a `_G` suffix, some don't). `n: 5` because one stoptimes item is about 2 KB and the recorder drops attributes over 16 KB. `automation.transit_refresh_departures` refreshes both every 2 min, 05:00-24:00.
+6. [x] Commute alert `automation.transit_commute_delay_alert`: per person (Aziz, Hatice) a leave time and a switch (`input_datetime.commute_leave_*`, `input_boolean.commute_alert_*`). Mon-Fri, 45 min before the leave time, person home, vacation off. If the connection is 5+ min late or cancelled: push to that person's phone and a spoken message on the Echo in the occupied room, by name, with the next alternative.
+7. [x] Dashboard (Home → Now): a Departures card (two stop sections) and a Commute card (work place, leave time, alert switch per person).
+8. [x] Tested 2026-12-12: answers in 2-3 s, e.g. city centre (bus 6 with live delay), Frankfurt Hbf arrive-by, "work" asks whose, Berlin with an ICE.
+- [ ] To do: Aziz and Hatice set their work places and leave times on the dashboard and switch the alerts on.
 
 ## Phase G: final check
 
