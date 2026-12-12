@@ -121,10 +121,30 @@ h2 .end{margin-left:auto}
 .card.wide{grid-column:1/-1}
 .card h3{margin:0;font-family:var(--font-d);font-size:17px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dep{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--hair);font-size:14px}.dep>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dep .lb{font-weight:600;font-size:12px;text-align:center;padding:3px 0;border-radius:8px;background:var(--hair);color:var(--fg)}.dep .lb.tS{color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.dep .lb.tR{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}.dep .mn{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.dep .mn em{font-style:normal;color:var(--warn);margin-left:6px;font-size:12px}.dep.cx>span:nth-child(2){text-decoration:line-through;color:var(--fg-3)}.dep.cx .mn{color:var(--bad);font-size:12px}
-.dep.trr{width:100%;text-align:left;grid-template-columns:58px minmax(0,1fr) auto;align-items:start;padding:10px 4px}.dep.trr:hover{background:var(--hair)}.dep.trr>span:nth-child(2){white-space:normal}.dep.trr .lb{margin-top:1px;padding:3px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dep.trr .hs{display:block;overflow-wrap:anywhere}.dep.trr small{display:block;color:var(--fg-3);font-size:12px;margin-top:1px}.dep.trr .mn{text-align:right}.dep.trr .mn.late{color:var(--warn)}.dep.trr .mn small{font-weight:400}.dep.trr .mn em{margin-left:4px}
-.trx{padding:2px 4px 10px 72px;font-size:13px}.trx .ts{display:flex;justify-content:space-between;gap:10px;padding:4px 0 4px 14px;border-left:2px solid var(--hair);color:var(--fg-2)}.trx .ts b{color:var(--fg)}.trx .ts .tm{font-variant-numeric:tabular-nums;white-space:nowrap}.trx .ts .tm.late{color:var(--warn)}
-.seg.trs{border-radius:20px}.seg.trs button{white-space:normal;min-width:0;line-height:1.2;border-radius:17px;padding:8px 10px}
-.trf{display:flex;gap:6px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none}.trf::-webkit-scrollbar{display:none}.trf button{flex:none;padding:6px 12px;border-radius:999px;background:var(--hair);font-size:13px;font-weight:600;color:var(--fg-2)}.trf button[aria-pressed="true"]{background:var(--glass-strong);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.12),inset 0 1px 0 var(--glass-edge),0 0 0 1.5px var(--accent)}
+.sheet.wide{width:min(560px,100%);padding-left:16px;padding-right:16px}
+.trhd{display:flex;align-items:center;gap:8px}.trhd>div{flex:1;min-width:0}.trhd b{display:block;font-family:var(--font-d);font-size:22px;font-weight:600;letter-spacing:-.015em}.trhd small{color:var(--fg-2);font-size:13px}
+.trib{width:36px;height:36px;padding:0;border-radius:50%;flex:none}.trib svg{width:18px;height:18px}.trib.busy svg{animation:trspin 1s linear infinite}@keyframes trspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.trib.busy svg{animation:none}}
+.trc{display:flex;gap:5px;overflow-x:auto;margin:14px -16px 0;padding:2px 16px 6px;scrollbar-width:none}.trc::-webkit-scrollbar{display:none}
+.trc button{flex:none;padding:7px 10px;border-radius:999px;background:var(--hair);font-size:13.5px;font-weight:600;color:var(--fg-2)}.trc button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.trb{display:inline-block;flex:none;font-size:12.5px;font-weight:700;line-height:1.35;padding:2px 8px;border-radius:8px;background:var(--hair);color:var(--fg);white-space:nowrap}.trb.tS{color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}.trb.tR{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.trh{margin-top:12px;padding:16px;border-radius:24px;background:color-mix(in srgb,var(--accent) 11%,var(--hair));border:1px solid var(--glass-edge)}
+.trh .t1{display:flex;align-items:center;justify-content:space-between;gap:10px}.trh .g{display:flex;align-items:center;gap:10px}.trh .nx{font-size:13px;font-weight:600;color:var(--fg-2)}.trh .trb{font-size:14px;padding:3px 10px;border-radius:9px}
+.trp{padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px;white-space:nowrap;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}.trp.now{background:color-mix(in srgb,var(--ok) 20%,transparent);color:color-mix(in srgb,var(--ok) 60%,var(--fg))}
+.trh .dst{font-family:var(--font-d);font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.2;margin-top:12px}.trh .sub{color:var(--fg-2);font-size:13.5px;margin-top:3px}
+.trh .t3{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:14px}.trh .trn{font-family:var(--font-d);font-size:34px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.trh .at{flex:none;max-width:52%;text-align:right;font-size:13px;color:var(--fg-2);line-height:1.35;font-variant-numeric:tabular-nums}.trh .at b{font-size:17px;color:var(--fg)}.trh .at b.late{color:var(--warn)}.trh .at s{color:var(--fg-3)}.trh .at em{font-style:normal;font-weight:700;color:var(--warn)}
+.trh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.trg{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;color:var(--fg-3);padding:14px 4px 2px;font-variant-numeric:tabular-nums}.trg::after{content:'';flex:1;height:1px;background:var(--hair)}
+.trr{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 4px;border-radius:14px;font-size:15px}.trr:hover,.trr[aria-expanded="true"]{background:var(--hair)}
+.trr .tm{display:flex;flex-direction:column;font-weight:700;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums}.trr .tm s{font-size:11.5px;font-weight:500;color:var(--fg-3)}.trr .tm.late>span{color:var(--warn)}
+.trr .mid{min-width:0;display:block}.trr .l1{display:flex;align-items:flex-start;gap:8px}.trr .trb{margin-top:1px}.trr .dn{min-width:0;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.trr .l2{display:block;margin-top:2px;font-size:12.5px;line-height:1.3;color:var(--fg-2)}.trr .l2 b{color:var(--accent);font-weight:600}
+.trr .rt{text-align:right;white-space:nowrap;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}.trr .rt small{display:block;font-size:12px;font-weight:500;color:var(--fg-2)}.trr .rt small.nw{color:var(--accent);font-weight:700}
+.trr.late-x{opacity:.5}.trr.cx .dn{text-decoration:line-through;color:var(--fg-3)}.trr.cx .tm{text-decoration:line-through;color:var(--fg-3)}.trr.cx .rt{color:var(--bad);font-size:13px}
+.trx{padding:2px 4px 12px}.trx .note{margin:4px 0 4px 56px}
+.ts{display:grid;grid-template-columns:46px 12px minmax(0,1fr);gap:10px;font-size:13.5px;color:var(--fg-2);min-height:30px}.ts .tm{padding-top:5px;font-variant-numeric:tabular-nums}.ts .tm.late{color:var(--warn)}.ts .nm{padding:5px 0 3px;line-height:1.3}.ts b{color:var(--fg)}
+.ts i{position:relative}.ts i::before{content:'';position:absolute;left:5px;width:2px;top:0;bottom:0;background:color-mix(in srgb,var(--fg-3) 45%,transparent)}.ts.f i::before{top:14px}.ts.l i::before{bottom:auto;height:14px}
+.ts i::after{content:'';position:absolute;left:1px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--fg-3)}.ts.hi i::after{background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}.ts.hi .nm b,.ts.hi .tm{color:var(--accent);font-weight:700}
 [data-transit]{cursor:pointer}[data-transit]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cm{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--hair);font-size:14px}.cm .vin{margin:0;min-width:0}.cm input[type=time].vin{width:auto}.cm .r2c{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.cm .r2c>input[type=text]{grid-column:1/-1}.cm .r2c>input[type=time]{justify-self:start}.cm .sw{margin-left:0}
 .kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--hair);font-size:14px}
@@ -683,59 +703,97 @@ function depCard(){const secs=(LIVE.transit||[]).map(t=>{
   return `<small class="note" style="display:block;margin-top:10px">${esc(t.stop)}</small>${rows||'<p class="note" style="margin:6px 0 0">No departures soon</p>'}`}).join('');
   return secs?`<div class="card glass" role="button" tabindex="0" data-transit aria-haspopup="dialog" aria-label="Departures, show more"><h3>Departures</h3>${secs}</div>`:''}
 /* Departures sheet: drawTransit() only renders from TR (survives HA state pushes); fetches + 60 s refresh run from openTransit until closeSheet -> trStop */
-const TR={tab:0,flt:'',open:null,data:[],err:[],trips:{},demo:[],upd:0,busy:0,gen:0,ctl:[],timer:null};
+const TR_WALK=[8,3]; // minutes on foot to home stop 1 (station) and stop 2 (bus stop); by stop index
+const TR={chip:'all',open:null,data:[],err:[],trips:{},demo:[],upd:0,busy:0,gen:0,ses:0,act:0,q:[],ctl:[],tc:[],timer:null};
 const trT=(d)=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
-const trShort=(h)=>String(h||'').replace(/\s+(Haupt)?bahnhof$/i,'')||String(h||'');
-const trBold=/^(Frankfurt \(Main\) Hauptbahnhof|Hanau Hauptbahnhof|Hanau Marktplatz)\b/;
+const trNm=(s)=>String(s||'').replace(/\s*\(Main\)/,'').replace(/Hauptbahnhof/,'Hbf');
+const trCls=(d)=>d.mode==='SUBURBAN'?'tS':/^(REGIONAL_RAIL|LONG_DISTANCE|HIGHSPEED_RAIL|NIGHT_RAIL)$/.test(d.mode)?'tR':'';
+const trHas=(s,q)=>String(s||'').toLowerCase().includes(q.toLowerCase());
+const trIn=(m)=>m<1?'now':m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`;
 function trStops(){const v=(id)=>{const x=LIVE.st(id);return x&&x.state!=='unknown'&&x.state!=='unavailable'?x.state:''};
   return [0,1].map(i=>({i,id:v('input_text.transit_home_stop'+(i?'_2':'')),name:v('input_text.transit_home_stop'+(i?'_2_name':'_name'))||'Stop '+(i+1)})).filter(s=>s.id)}
+function trChips(){const x=LIVE.st('input_text.transit_city_centre'),city=x&&x.state&&!/^(unknown|unavailable)$/.test(x.state)?x.state:'Hanau Marktplatz';
+  return [{id:'all',l:'All'},...[['fra','Frankfurt','Frankfurt (Main) Hauptbahnhof'],['hbf','Hanau Hbf','Hanau Hauptbahnhof'],['city','City centre',city]].map(([id,l,q])=>({id,l,q,nm:trNm(q)}))]}
 function trRows(i){const raw=DEMO?TR.demo[i]:TR.data[i]||(LIVE.st('sensor.transit_departures'+(i?'_2':''))?.attributes.stopTimes),n=Date.now();
   return (Array.isArray(raw)?raw:[]).filter(d=>depCx(d)||depT(d)>n-6e4).slice(0,20)}
+/* both stops merged, de-duped by trip+stop, sorted by live departure */
+function trAll(){const seen=new Set(),out=[];
+  trStops().forEach(s=>trRows(s.i).forEach((d,j)=>{const k=(d.tripId||'x'+s.i+'.'+j)+'|'+((d.place||{}).stopId||s.i),t=depT(d);if(seen.has(k)||isNaN(t))return;seen.add(k);out.push({d,i:s.i,s,k,t})}));
+  return out.sort((a,b)=>a.t-b.t)}
 /* demo: no network and no demo blob room, so repeat the 5 synthetic sensor rows into ~12 per stop, re-anchored to now */
 function trDemo(){TR.demo=[0,1].map(i=>{const src=LIVE.st('sensor.transit_departures'+(i?'_2':''))?.attributes.stopTimes||[];if(!src.length)return [];
   const t0=Math.min(...src.map(depT)),span=Math.max(...src.map(depT))-t0,P=Math.ceil((span/6e4+12)/15)*15,sh=Math.max(0,Math.ceil((Date.now()+3*6e4-t0)/6e4)*6e4);
   return Array.from({length:12},(_,j)=>{const b=src[j%src.length],k=Math.floor(j/src.length),mv=(x)=>new Date(new Date(x).getTime()+sh+k*P*6e4).toISOString(),p=b.place||{};
     return {...b,tripId:`demo-${i}-${j}`,cancelled:b.cancelled&&!k,realTime:b.realTime||!!k,place:{...p,departure:mv(p.departure),scheduledDeparture:mv(p.scheduledDeparture),track:b.mode==='BUS'?undefined:/Frankfurt/.test(b.headsign)?'2':'1'}}}).sort((x,y)=>depT(x)-depT(y))})}
-function trDemoStops(d){const hs=d.headsign||'',late=depLate(d),t0=depT(d).getTime()-late*6e4,
-  names=/Frankfurt/.test(hs)?['Hanau Hauptbahnhof','Maintal Ost','Maintal West','Frankfurt-Mainkur','Frankfurt Ost']:/chtersbach/.test(hs)?['Langenselbold','Gelnhausen']:['Hanau Kurt-Blum-Platz','Hanau Nordstraße','Hanau Marktplatz','Hanau Forum'].filter(x=>x!==hs);
-  return [...names,hs].map((n,k)=>{const m=(k+1)*(d.mode==='BUS'?3:/Frankfurt/.test(hs)?4:7);return {n,t:new Date(t0+m*6e4),late}})}
+function trDemoStops(d){const hs=d.headsign||'',late=depLate(d),t0=depT(d).getTime(),
+  names=/Frankfurt/.test(hs)?['Hanau Hauptbahnhof','Maintal Ost','Maintal West','Frankfurt-Mainkur','Frankfurt Ost']:/chtersbach/.test(hs)?['Langenselbold','Gelnhausen']:/Freiheit/.test(hs)?['Hanau Kurt-Blum-Platz','Hanau Nordstraße','Hanau Marktplatz','Hanau Forum']:/Hauptbahnhof/.test(hs)?['Hanau Nordstraße','Hanau Marktplatz']:['Hanau Wilhelmsbad','Hanau Kesselstadt'];
+  return [...names,hs].map((n,k)=>({n,t:new Date(t0+(k+1)*(d.mode==='BUS'?3:/Frankfurt/.test(hs)?4:7)*6e4),late}))}
+/* trip stops are cached whole per tripId; trRest slices after the home stop (stopId, then name) */
+function trRest(d){const a=TR.trips[d.tripId];if(!Array.isArray(a))return null;const p=d.place||{};
+  let i=a.findIndex(x=>p.stopId&&x.id===p.stopId);if(i<0)i=a.findIndex(x=>x.n&&x.n===p.name);
+  // shortcut: unmatched home stop falls back to a time cut, wrong only if the feed shifts times by minutes
+  return i<0?a.filter(x=>x.t>depT(d)):a.slice(i+1)}
 function trTrip(d){const k=d.tripId;if(!k||TR.trips[k])return;
   if(DEMO){TR.trips[k]=trDemoStops(d);return}
-  TR.trips[k]='load';const c=new AbortController(),g=TR.gen,tm=setTimeout(()=>c.abort(),8e3);TR.ctl.push(c);
+  TR.trips[k]='load';TR.act++;const c=new AbortController(),s=TR.ses,tm=setTimeout(()=>c.abort(),8e3);TR.tc.push(c);
   fetch('https://api.transitous.org/api/v5/trip?tripId='+encodeURIComponent(k),{signal:c.signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
-    const l=(j.legs||[])[0],p=d.place||{},all=l?[l.from,...(l.intermediateStops||[]),l.to].filter(Boolean):[],t=(x)=>x.arrival||x.departure,h=depT(d).getTime();
-    let i=all.findIndex(x=>p.stopId&&x.stopId===p.stopId);if(i<0)i=all.findIndex(x=>x.name&&x.name===p.name);
-    // shortcut: unmatched home stop falls back to a time cut, wrong only if the feed shifts times by minutes
-    const rest=i<0?all.filter(x=>t(x)&&new Date(t(x)).getTime()>h):all.slice(i+1);
-    if(g===TR.gen)TR.trips[k]=rest.map(x=>{const a=t(x),sc=x.scheduledArrival||x.scheduledDeparture||a;return {n:x.name,t:new Date(a),late:Math.round((new Date(a)-new Date(sc))/6e4)}})},
-    ()=>{if(g===TR.gen)TR.trips[k]='err'}).finally(()=>{clearTimeout(tm);if(g===TR.gen&&sheetId==='transit')drawSheet()})}
-function trLoad(){if(DEMO){trDemo();return}
+    const l=(j.legs||[])[0];if(!l)throw 0;
+    if(s===TR.ses)TR.trips[k]=[l.from,...(l.intermediateStops||[]),l.to].filter(Boolean).map(x=>{const a=x.arrival||x.departure;return a&&{n:x.name,id:x.stopId,t:new Date(a),late:Math.round((new Date(a)-new Date(x.scheduledArrival||x.scheduledDeparture||a))/6e4)}}).filter(Boolean)}).
+    catch(()=>{if(s===TR.ses)TR.trips[k]='err'}).finally(()=>{clearTimeout(tm);if(s!==TR.ses)return;TR.act--;trPump();if(sheetId==='transit')drawSheet()})}
+function trPump(){while(TR.act<2&&TR.q.length)trTrip(TR.q.shift())}
+/* trip budget per load: not cancelled, leaving within 75 min, not cached yet, soonest first, max 12, 2 requests at a time */
+function trTrips(){const n=Date.now();TR.q=trAll().filter(o=>!depCx(o.d)&&o.d.tripId&&!TR.trips[o.d.tripId]&&o.t-n<75*6e4).slice(0,12).map(o=>o.d);trPump()}
+function trLoad(){if(DEMO){trDemo();trTrips();return}
   TR.ctl.forEach(c=>c.abort());TR.ctl=[];TR.busy=0;const g=++TR.gen;
   trStops().forEach(s=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8e3);TR.ctl.push(c);TR.busy++;
     fetch('https://api.transitous.org/api/v5/stoptimes?stopId='+encodeURIComponent(s.id)+'&n=20',{signal:c.signal}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(g!==TR.gen)return;TR.data[s.i]=j.stopTimes||[];TR.err[s.i]=0;TR.upd=Date.now()},()=>{if(g===TR.gen)TR.err[s.i]=1})
-     .finally(()=>{clearTimeout(tm);if(g===TR.gen){TR.busy=Math.max(0,TR.busy-1);if(sheetId==='transit')drawSheet()}})})}
-function trStop(){clearInterval(TR.timer);TR.timer=null;TR.gen++;TR.ctl.forEach(c=>c.abort());TR.ctl=[];TR.busy=0}
-function openTransit(from){trStop();Object.assign(TR,{tab:0,flt:'',open:null,data:[],err:[],trips:{},upd:Date.now()});trDemo();openSheet('transit',from);document.getElementById('sheet').scrollTop=0;trLoad();if(!DEMO)TR.timer=setInterval(trLoad,6e4)}
-function drawTransit(){const sh=document.getElementById('sheet'),top=sh.scrollTop,f=document.activeElement,fs=f&&sh.contains(f)?JSON.stringify({...f.dataset}):null,
-  stops=trStops(),cur=stops.find(s=>s.i===TR.tab)||stops[0],n=Date.now();
-  let body='<p class="note">No home stop is set.</p>';if(cur)TR.tab=cur.i;
-  if(cur){const i=cur.i,all=trRows(i),sh_=new Map(all.map(d=>[trShort(d.headsign),1]));if(TR.flt&&!sh_.has(TR.flt))TR.flt='';
-    const rows=all.filter(d=>!TR.flt||trShort(d.headsign)===TR.flt);
-    body=`${stops.length>1?`<div class="seg full trs" style="margin-top:14px">${stops.map(s=>`<button data-trtab="${s.i}" aria-pressed="${s.i===cur.i}">${esc(s.name)}</button>`).join('')}</div>`:`<div class="lbl">${esc(cur.name)}</div>`}
-     ${sh_.size>1?`<div class="trf" role="group" aria-label="Direction">${[['','All'],...[...sh_.keys()].map(k=>[k,k])].map(([k,l])=>`<button data-trf="${esc(k)}" aria-pressed="${TR.flt===k}">${esc(l)}</button>`).join('')}</div>`:'<div style="height:8px"></div>'}
-     ${rows.map(d=>{const p=d.place||{},m=Math.round((depT(d)-n)/6e4),late=depLate(d),cx=depCx(d),op=TR.open===d.tripId,k=d.mode==='SUBURBAN'?'tS':/^(REGIONAL_RAIL|LONG_DISTANCE|HIGHSPEED_RAIL|NIGHT_RAIL)$/.test(d.mode)?'tR':'',tk=p.track||p.scheduledTrack,
-        sc=new Date(p.scheduledDeparture||p.departure),inm=m<1?'now':m>=60?`in ${Math.floor(m/60)} h ${m%60} min`:`in ${m} min`,tp=TR.trips[d.tripId],
-        stopsHtml=!op?'':tp==='load'||!tp?'<p class="note">Loading stops…</p>':tp==='err'?'<p class="note">Stops are not available right now.</p>':!tp.length?'<p class="note">No further stops.</p>':
-          tp.map(x=>`<div class="ts"><span>${trBold.test(x.n)?`<b>${esc(x.n)}</b>`:esc(x.n)}</span><span class="tm${x.late>=1?' late':''}">${trT(x.t)}</span></div>`).join('');
-        return `<div><button class="dep trr${cx?' cx':''}" data-tr="${esc(d.tripId||'')}" data-tri="${all.indexOf(d)}" aria-expanded="${op}"><span class="lb ${k}">${esc(depLabel(d))}</span><span><span class="hs">${esc(d.headsign||'')}</span>${tk||late>=1?`<small>${[tk?'Platform '+esc(tk):'',late>=1?'planned '+trT(sc):''].filter(Boolean).join(' · ')}</small>`:''}</span>
-          <span class="mn${late>=1?' late':''}">${cx?'cancelled':`${trT(depT(d))}${late>=1?`<em>+${late}</em>`:''}<small>${inm}</small>`}</span></button>${op?`<div class="trx">${stopsHtml}</div>`:''}</div>`}).join('')||'<p class="note">No departures soon.</p>'}`}
-  const off=cur&&TR.err[cur.i];
+     .finally(()=>{clearTimeout(tm);if(g===TR.gen){TR.busy=Math.max(0,TR.busy-1);if(!TR.busy)trTrips();if(sheetId==='transit')drawSheet()}})})}
+function trStop(){clearInterval(TR.timer);TR.timer=null;TR.gen++;TR.ses++;TR.act=0;TR.q=[];TR.ctl.concat(TR.tc).forEach(c=>c.abort());TR.ctl=[];TR.tc=[];TR.busy=0}
+function openTransit(from){trStop();let c='all';try{c=localStorage.getItem('trChip')||'all'}catch(_){}
+  Object.assign(TR,{chip:c,open:null,data:[],err:[],trips:{},upd:Date.now()});trDemo();openSheet('transit',from);document.getElementById('sheet').scrollTop=0;trLoad();if(!DEMO)TR.timer=setInterval(trLoad,6e4)}
+/* derived numbers for one departure */
+function trCalc(o,n){const d=o.d,p=d.place||{},m=Math.round((o.t-n)/6e4),lv=m-(TR_WALK[o.i]||0);
+  return {m,lv,late:depLate(d),cx:depCx(d),tooLate:lv<0,sc:new Date(p.scheduledDeparture||p.departure),tk:p.track||p.scheduledTrack}}
+/* does this departure reach the chip destination after the home stop? (headsign until its trip is loaded) */
+function trMatch(o,ch){if(!ch.q)return {ok:true};const r=trRest(o.d);
+  if(r&&r.length){const h=r.find(x=>trHas(x.n,ch.q));return {ok:!!h,arr:h&&h.t}}
+  return {ok:trHas(o.d.headsign,ch.q)}}
+function trVia(o,ch,chips){const r=trRest(o.d);if(!r)return '';
+  const v=r.slice(0,-1).map(s=>chips.find(c=>(c.id==='hbf'||c.id==='city')&&c!==ch&&trHas(s.n,c.q))).find(Boolean);return v?v.nm:''}
+const trSvg=(p)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+function drawTransit(){const sh=document.getElementById('sheet'),top=sh.scrollTop,f=document.activeElement,fs=f&&sh.contains(f)?JSON.stringify({...f.dataset}):null,cs=sh.querySelector('.trc')?.scrollLeft||0,
+  stops=trStops(),n=Date.now(),chips=trChips(),ch=chips.find(c=>c.id===TR.chip)||chips[0],off=stops.some(s=>TR.err[s.i]);
+  const nm=stops.map(s=>s.name),w=nm.map(x=>x.split(' ')),pre=[];if(w.length>1)for(let k=0;w.every(x=>x[k]&&x[k]===w[0][k]);k++)pre.push(w[0][k]);
+  const P=pre.join(' '),short=(x)=>P&&x.startsWith(P+' ')?x.slice(P.length+1):x,sub=!stops.length?'':stops.length>1?P||'Your stops':nm[0];
+  const all=trAll().map(o=>({o,c:trCalc(o,n),mt:trMatch(o,ch)})).filter(x=>x.mt.ok).slice(0,30),hero=all.find(x=>!x.c.cx&&!x.c.tooLate);
+  const arrTxt=(x)=>x.mt.arr?`arr ${trT(x.mt.arr)}`:'';
+  const heroH=!hero?'':(({o,c,mt})=>{const d=o.d,p=d.place||{},dn=trNm(d.headsign),go=c.lv<=0?'Leave now':`Leave in ${c.lv} min`,line2=[short(o.s.name),c.tk?'Pl. '+c.tk:''].filter(Boolean).join(' · ');
+    return `<div class="trh" tabindex="0" data-trh aria-label="Next departure: ${esc(depLabel(d))} to ${esc(dn)}, ${trIn(c.m)}, ${go}">
+     <div class="t1"><div class="g"><span class="nx">Next</span><span class="trb ${trCls(d)}">${esc(depLabel(d))}</span></div><span class="trp${c.lv<=0?' now':''}">${go}</span></div>
+     <div class="dst">${esc(dn)}</div>${ch.q&&mt.arr?`<div class="sub">${dn===ch.nm?"":`to ${esc(ch.nm)} · `}${arrTxt(hero)}</div>`:''}
+     <div class="t3"><div class="trn">${m_(c.m)}</div><div class="at"><div>${c.late>=1?`<s>${trT(c.sc)}</s> `:''}<b class="${c.late>=1?'late':''}">${trT(o.t)}</b>${c.late>=1?` <em>+${c.late}</em>`:''}</div><div>${esc(line2)}</div></div></div></div>`})(hero);
+  function m_(m){return m<1?'now':'in '+trIn(m)}
+  let prev='',rows=all.map(({o,c,mt})=>{const d=o.d,op=TR.open===o.k,via=trVia(o,ch,chips),tp=TR.trips[d.tripId],r=trRest(d),
+      l2=[esc(short(o.s.name)),c.tk?'Pl. '+esc(c.tk):'',via?'via '+esc(via):'',!c.cx&&mt.arr?`<b>${arrTxt({mt})}</b>`:''].filter(Boolean).join(' · '),
+      g=String(o.t.getHours()).padStart(2,'0')+':00'+(o.t.getDate()!==new Date(n).getDate()?' · tomorrow':''),sep=g!==prev?`<div class="trg">${g}</div>`:'';prev=g;
+    let x='';if(op){const hi=[{n:o.s.name,t:o.t,late:c.late},...(r||[])];let seen=0;
+      x=!d.tripId||tp==='err'?'<p class="note">Stops are not available right now.</p>':!r?'<p class="note">Loading stops…</p>':!r.length?'<p class="note">No further stops.</p>':
+        hi.map((s,k)=>{const hit=ch.q&&!seen&&k>0&&trHas(s.n,ch.q);if(hit)seen=1;const b=chips.some(q=>q.q&&trHas(s.n,q.q));
+          return `<div class="ts${k?'':' f'}${k===hi.length-1?' l':''}${hit?' hi':''}"><span class="tm${s.late>=1?' late':''}">${trT(s.t)}</span><i></i><span class="nm">${b||hit?`<b>${esc(s.n)}</b>`:esc(s.n)}</span></div>`}).join('')}
+    return `${sep}<div><button class="trr${c.cx?' cx':''}${c.tooLate&&!c.cx?' late-x':''}" data-tr="${esc(o.k)}" aria-expanded="${op}">
+      <span class="tm${c.late>=1?' late':''}">${c.late>=1&&!c.cx?`<s>${trT(c.sc)}</s>`:''}<span>${trT(o.t)}</span></span>
+      <span class="mid"><span class="l1"><span class="trb ${trCls(d)}">${esc(depLabel(d))}</span><span class="dn">${esc(trNm(d.headsign))}</span></span><span class="l2">${l2}</span></span>
+      <span class="rt">${c.cx?'Cancelled':`${trIn(c.m)}<small class="${c.lv===0?'nw':''}">${c.tooLate?'too late':c.lv===0?'leave now':'leave in '+c.lv}</small>`}</span></button>${op?`<div class="trx">${x}</div>`:''}</div>`}).join('');
+  if(!rows)rows=`<p class="note" style="margin:18px 4px">${stops.length?(ch.q&&TR.act+TR.q.length?'Checking connections…':ch.q?`No departures to ${esc(ch.nm)} soon.`:'No departures soon.'):'No home stop is set.'}</p>`;
   sh.style.removeProperty('--glow');
-  sh.innerHTML=`<div class="hd"><div class="ico off">${ic('flow')}</div><div><b id="sheetTitle">Departures</b><small>From your home stops</small></div></div>${body}
-   <p class="note" style="margin:12px 0 0">${DEMO?'Demo · simulated departures':off?'Offline — showing cached':'Live · Transitous'} · updated ${trT(new Date(DEMO?n:TR.upd||n))}</p>
-   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-trrefresh${TR.busy?' disabled':''}>${TR.busy?'Refreshing…':'Refresh'}</button><button class="btn primary" data-close>Done</button></div>`;
-  sh.scrollTop=top;
-  if(fs){const t=[...sh.querySelectorAll('button')].find(x=>JSON.stringify({...x.dataset})===fs);t?.focus({preventScroll:true})}}
+  sh.innerHTML=`<div class="trhd"><div><b id="sheetTitle">Departures</b><small>${esc(sub)}${sub?' · ':''}updated ${trT(new Date(DEMO?n:TR.upd||n))}</small></div>
+    <button class="btn trib${TR.busy?' busy':''}" data-trrefresh aria-label="Refresh departures"${TR.busy?' disabled':''}>${trSvg('M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5')}</button>
+    <button class="btn trib" data-close aria-label="Close">${trSvg('M6 6l12 12M18 6L6 18')}</button></div>
+   <div class="trc" role="group" aria-label="Destination">${chips.map(c=>`<button data-trc="${c.id}" aria-pressed="${c.id===ch.id}">${esc(c.l)}</button>`).join('')}</div>
+   ${heroH}<div class="trl">${rows}</div>
+   <p class="note" style="margin:14px 4px 0">${DEMO?'Demo · simulated departures':off?'Offline · showing cached':'Live'} · Transitous</p>`;
+  sh.querySelector('.trc').scrollLeft=cs;sh.scrollTop=top;
+  if(fs){const t=[...sh.querySelectorAll('button,[data-trh]')].find(x=>JSON.stringify({...x.dataset})===fs);t?.focus({preventScroll:true})}}
 function commuteCard(){const c=LIVE.commute;if(!c)return '';
   const tx=(id,v,l)=>`<input class="vin" type="text" data-it="${id}" value="${esc(v)}" placeholder="${l}" aria-label="${l}" autocomplete="off">`;
   return `<div class="card glass"><h3>Commute</h3>${c.people.map(p=>`<div class="cm"><b>${p.name}</b><span></span><div class="r2c">${tx('input_text.transit_work_'+p.id,p.work,p.name+"'s work place")}<input type="time" data-leave="${p.id}" value="${p.leave}" aria-label="${p.name} leave time" class="vin"><button class="sw" data-commute="${p.id}" aria-pressed="${p.alert}" aria-label="${p.name} delay alert"></button></div></div>`).join('')}
@@ -1279,6 +1337,7 @@ function endVac(){const V=S[VAC_ID],was=V.on;V.on=false;V.scheduled=false;ids('l
   if(was)ids('climate.').forEach(k=>S[k].preset='Schedule');update();toast(was?'Welcome back. Normal mode restored':'Vacation cancelled')}
 
 function drawSheet(){
+  document.getElementById('sheet').classList.toggle('wide',sheetId==='transit');
   if(sheetId==='look')return drawLook();
   if(sheetId==='vacation')return drawVac();
   if(sheetId==='music')return drawMusicSheet();
@@ -1875,9 +1934,8 @@ document.addEventListener('click',e=>{
   else if('vdgo' in d){startVacation()}
   else if('vacEnd' in d){endVac()}
   else if('vacNow' in d){S[VAC_ID].start=today();activateVac();update()}
-  else if(d.trtab!=null){TR.tab=+d.trtab;TR.flt='';TR.open=null;drawSheet()}
-  else if(d.trf!=null){TR.flt=d.trf;TR.open=null;drawSheet()}
-  else if(d.tr!=null){TR.open=TR.open===d.tr?null:d.tr;if(TR.open){const r=trRows(TR.tab).find(x=>x.tripId===d.tr);if(r)trTrip(r)}drawSheet()}
+  else if(d.trc!=null){TR.chip=d.trc;try{localStorage.setItem('trChip',d.trc)}catch(_){}TR.open=null;drawSheet()}
+  else if(d.tr!=null){TR.open=TR.open===d.tr?null:d.tr;if(TR.open){const o=trAll().find(x=>x.k===d.tr);if(o)trTrip(o.d)}drawSheet()}
   else if('trrefresh' in d){trLoad();drawSheet()}
   else if('rabot' in d){openSheet('rabot',b)}
   else if('health' in d){openSheet('health',b)}
