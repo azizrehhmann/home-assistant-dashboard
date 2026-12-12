@@ -5,7 +5,7 @@ automation:
   - id: remote_studio_desk_button
     alias: "Remote · Studio desk button"
     description: >-
-      Studio desk dual button. Top: press toggles the studio lights, double press sets the studio lamp to 40 % warm (2700 K),
+      Studio desk dual button. Top: press toggles the studio lights, double press = lamp only (ceiling light off, studio lamp 40 % warm 2700 K),
       hold starts the Focus scene and Echo Studio do-not-disturb. Bottom: press boosts studio heating (25 C for 30 min),
       double press cancels the boost, hold turns the studio lights off, ends do-not-disturb and cancels the boost.
     mode: queued
@@ -26,6 +26,8 @@ automation:
                 target: {entity_id: light.studio_lights}
           - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_2' }}"
             sequence:
+              - action: light.turn_off
+                target: {entity_id: light.studio_light}
               - action: light.turn_on
                 target: {entity_id: light.studio_lamp}
                 data: {brightness_pct: 40, color_temp_kelvin: 2700}
@@ -61,7 +63,7 @@ automation:
   - id: remote_living_room_sofa_button
     alias: "Remote · Living room sofa button"
     description: >-
-      Living room sofa dual button. Top: press toggles the living room lights, double press turns the living room lamp on,
+      Living room sofa dual button. Top: press toggles the living room lights, double press = lamp only (ceiling lights off, lamp on),
       hold starts the Movie scene. Bottom: press boosts living room heating (25 C for 30 min), double press cancels the boost,
       hold runs good night (script.good_night and living room and studio heating at 17 C until 06:30, same as the bedroom button).
     mode: queued
@@ -82,6 +84,8 @@ automation:
                 target: {entity_id: light.living_room_lights}
           - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'multi_press_2' }}"
             sequence:
+              - action: light.turn_off
+                target: {entity_id: light.living_room_ceiling}
               - action: light.turn_on
                 target: {entity_id: light.living_room_lamp}  # on/off plug: no dimming
           - conditions: "{{ trigger.entity_id.endswith('_1') and ev == 'long_press' }}"

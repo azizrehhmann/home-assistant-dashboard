@@ -75,14 +75,14 @@ Four automations feed one script, `script.remote_light` ("Remote · light action
 
 | Button | Press | Double press | Hold |
 |---|---|---|---|
-| Top | Toggle `light.studio_lights` | `light.studio_lamp` on at 40 % / 2700 K | `scene.focus` and Studio Echo do-not-disturb on |
+| Top | Toggle `light.studio_lights` | Lamp only: `light.studio_light` (ceiling) off, `light.studio_lamp` on at 40 % / 2700 K | `scene.focus` and Studio Echo do-not-disturb on |
 | Bottom | Boost studio heating: 25 ° for 30 min (`tado_x.set_climate_timer`, end time in `input_datetime.climate_timer_studio`) | Cancel the boost (`climate.studio` back to `auto`) | `light.studio_lights` off, do-not-disturb off, studio heating back to `auto` |
 
 **Living room sofa button** (`remote_living_room_sofa_button`, `ha/packages/buttons.yaml`; `event.living_room_bilresa_dual_button_living_room_button_1` top, `_2` bottom):
 
 | Button | Press | Double press | Hold |
 |---|---|---|---|
-| Top | Toggle `light.living_room_lights` | `light.living_room_lamp` on (it is an on/off plug, so no dimming: double press only switches it on) | `scene.movie` |
+| Top | Toggle `light.living_room_lights` | Lamp only: `light.living_room_ceiling` off, `light.living_room_lamp` on (an on/off plug, so no dimming) | `scene.movie` |
 | Bottom | Boost living room heating: 25 ° for 30 min (end time in `input_datetime.climate_timer_living_room`) | Cancel the boost (`climate.living_room` back to `auto`) | Goodnight: `script.good_night`, then living room and Studio heating at 17 ° until 06:30 (same as the bedroom bottom hold) |
 
 Both new automations use `mode: queued` and read `event_type` (`multi_press_1` = press, `multi_press_2` = double press, `long_press` = hold); release events are ignored.
