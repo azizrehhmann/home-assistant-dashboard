@@ -1035,10 +1035,10 @@ const hhmm=(ms)=>new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-di
 const minsLeft=(ms)=>Math.max(0,Math.ceil((ms-Date.now())/6e4));
 // one heating status per room, same order as the tado app: window pause > off > boost timer > manual > away > schedule
 function heatStatus(c,plain){if(c.hv==null)return null;
-  const t=+c.target.toFixed(1),run=c.until>Date.now(),hot=c.act==='heating'||c.pw>0;let tx,pill,tone;
+  const t=+c.target.toFixed(1),run=c.hv==='heat'&&c.until>Date.now(),hot=c.act==='heating'||c.pw>0;let tx,pill,tone;
   if(c.wpause){tx='Window open · heating paused';pill='Paused';tone='off'}
   else if(c.hv==='off'){tx='Off';pill='Off';tone='off'}
-  else if(run){tx=`Boost ${t}° · ${plain?minsLeft(c.until)+' min left':`<span data-left>${minsLeft(c.until)} min left</span>`}`;pill='Boost';tone='boost'}
+  else if(run){tx=`${t>=22?'Boost':'Timer'} ${t}° · ${plain?minsLeft(c.until)+' min left':`<span data-left>${minsLeft(c.until)} min left</span>`}`;pill=t>=22?'Boost':'Timer';tone='boost'}
   else if(c.hv==='heat'){tx=`Manual · ${t}°`;pill='Manual';tone='timer'}
   else if(c.pm==='away'){tx=`Away · ${t}°`;pill='Away';tone='away'}
   else{tx=`Schedule · ${t}°`;pill='Schedule';tone='schedule'}
