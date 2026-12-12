@@ -134,6 +134,15 @@ Check which app controls each device: **Tapo** or **Smart Life**.
   - HA → add **Tuya** → enter the code → scan the QR code from Smart Life (+ → Scan).
   - This is cloud-only; reload the integration after adding new devices in the app.
 
+- [ ] **LEDVANCE SMART+ plug (balcony lights): local, no cloud**:
+  1. LEDVANCE app → the plug → ⋯ → *Home Assistant*. Note the **Virtual ID** (= Tuya device ID) and the **local key**. Keep the key out of git and chat logs.
+  2. FRITZ!Box → Home Network → Network: find the plug by its MAC, note the IP and tick *Always assign this IPv4 address*.
+  3. HA → Settings → Marketplace → install **Tuya Local** (`make-all/tuya-local`) → restart.
+  4. Add integration → Tuya Local → manual: host = IP, device ID = Virtual ID, local key, protocol *auto* → pick the matching LEDVANCE/smart plug profile. Name it "Balcony lights", area Balcony.
+  5. Settings → Devices → the new switch → *Show as* → **Light**, then set the entity ID to `light.balcony_lights`. Dashboard, schedule, Night scene and vacation automations already use that ID.
+  6. Settings → Voice assistants → Expose → add `light.balcony_lights` for Alexa.
+  - Fallback if Tuya Local can't talk to it (new protocol, wrong key after a re-pair): the cloud **Tuya** route above via Smart Life.
+
 ### C5. Govee TV lights
 1. [ ] Govee Home → the strip → Settings → turn on **LAN Control**.
 2. [ ] HA → add **Govee lights local**. It discovers the strip (UDP ports 4001/4003 and multicast must be allowed).
