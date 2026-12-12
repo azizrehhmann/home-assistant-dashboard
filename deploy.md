@@ -1,6 +1,6 @@
 # Deployment guide: every device into Home Assistant
 
-> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. Left: Govee TV lights, LEDVANCE balcony plug, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
+> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. LEDVANCE balcony plug (2026-12-12). Left: Govee TV lights, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
 
 
 Target: **Home Assistant Green**, HA **2026.11 or newer**. Researched 2026-11-21; sources at the end.
@@ -134,14 +134,15 @@ Check which app controls each device: **Tapo** or **Smart Life**.
   - HA → add **Tuya** → enter the code → scan the QR code from Smart Life (+ → Scan).
   - This is cloud-only; reload the integration after adding new devices in the app.
 
-- [ ] **LEDVANCE SMART+ plug (balcony lights): local, no cloud**:
+- [x] **LEDVANCE SMART+ plug (balcony lights): local, no cloud** (done 2026-12-12):
   1. LEDVANCE app → the plug → ⋯ → *Home Assistant*. Note the **Virtual ID** (= Tuya device ID) and the **local key**. Keep the key out of git and chat logs.
-  2. FRITZ!Box → Home Network → Network: find the plug by its MAC, note the IP and tick *Always assign this IPv4 address*.
-  3. HA → Settings → Marketplace → install **Tuya Local** (`make-all/tuya-local`) → restart.
-  4. Add integration → Tuya Local → manual: host = IP, device ID = Virtual ID, local key, protocol *auto* → pick the matching LEDVANCE/smart plug profile. Name it "Balcony lights", area Balcony.
-  5. Settings → Devices → the new switch → *Show as* → **Light**, then set the entity ID to `light.balcony_lights`. Dashboard, schedule, Night scene and vacation automations already use that ID.
-  6. Settings → Voice assistants → Expose → add `light.balcony_lights` for Alexa.
-  - Fallback if Tuya Local can't talk to it (new protocol, wrong key after a re-pair): the cloud **Tuya** route above via Smart Life.
+  2. FRITZ!Box → Home Network → Network: the plug (MAC `10:52:1c:c2:99:7a`) is at 192.168.178.40. Tick *Always assign this IPv4 address*.
+  3. HA → Settings → Marketplace → install **LocalTuya** (`xZetsubou/hass-localtuya`) → restart.
+  4. Add integration → LocalTuya → *no cloud* → Configure → Add a new device: it auto-discovers the plug. Friendly name "Balcony lights", local key, protocol **3.3**.
+  5. Entities: **light** on DP 1 (name "Balcony lights" → `light.balcony_lights`, so no rename or switch-to-light helper needed), **sensor** on DP 19 (power, W, scaling 0.1). Other DPs: 18 current (mA), 20 voltage (×0.1 V), 9 countdown.
+  6. Set the area to Balcony; Settings → Voice assistants → Expose → add `light.balcony_lights` for Alexa.
+  - Re-pairing the plug in the LEDVANCE app changes the local key: LocalTuya → Configure → Edit a device → new key.
+  - Fallback: the cloud **Tuya** route above via Smart Life.
 
 ### C5. Govee TV lights
 1. [ ] Govee Home → the strip → Settings → turn on **LAN Control**.

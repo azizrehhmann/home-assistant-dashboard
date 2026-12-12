@@ -21,8 +21,8 @@
 |---|---|---|---|---|
 | **Schedule · lamps on at sunset** (`sunset_lamps`) | 30 min before sunset | Vacation off; someone home | Living-room lamp on. Studio lamp and both bedside lamps on at the time-of-day values. | `light.living_room_lamp`, `light.studio_lamp`, `light.bedside_lamps` |
 | **Schedule · weekday wake-up light** (`wake_up_light`) | 20 min before `input_datetime.wake_time` (Mon-Fri) or `input_datetime.wake_time_weekend` (Sat-Sun) | Day matches the time used; `input_boolean.wake_up_enabled` on; vacation off | Bedside lamps on at 1 % / 2200 K, then fade to 80 % / 3500 K over 20 min. After the fade, the bathroom heats to 22 ° for 60 min, and the end time is written to `input_datetime.climate_timer_bathroom` so the dashboard shows the countdown. No Echo message any more. | `light.bedside_lamps`, `climate.bathroom` (tado X), `input_datetime.climate_timer_bathroom` |
-| **Schedule · balcony lights on at sunset** (`balcony_lights_on`) | Sunset | Vacation off | Balcony lights on. | `light.balcony_lights` (see Known issues) |
-| **Schedule · balcony lights off at 23:00** (`balcony_lights_off`) | 23:00 | none | Balcony lights off. | `light.balcony_lights` (see Known issues) |
+| **Schedule · balcony lights on at sunset** (`balcony_lights_on`) | Sunset | Vacation off | Balcony lights on. | `light.balcony_lights` |
+| **Schedule · balcony lights off at 23:00** (`balcony_lights_off`) | 23:00 | none | Balcony lights off. | `light.balcony_lights` |
 | **Kitchen · morning weather briefing** (`morning_weather_briefing`) | Kitchen motion turns on | Vacation off; wake-up light enabled; someone home; now is between (wake time - 20 min, weekday or weekend time) and 3 h after that; not already run today | The Kitchen Echo says today's weather (condition, high, low), plus a snow warning, or an umbrella reminder when rain is expected (rainy, pouring, lightning-rainy, hail, or precipitation above 0.5 / probability 50 % or more). | `binary_sensor.kitchen_motion`, `weather.forecast_home`, `notify.echo_kitchen_speak` |
 
 On/off and times for the wake-up light are on the dashboard (Home → Now).
@@ -158,7 +158,6 @@ Helper: `input_boolean.azan_enabled` ("Azan").
 ---
 
 ## Known issues
-- **Balcony lights don't exist yet.** `balcony_lights_on`, `balcony_lights_off`, `vacation_keep_off`, and the Night scene reference `light.balcony_lights`, which isn't created until the LEDVANCE plug is paired. Until then those steps have no effect on a real light.
 - **The washer door sensor is unavailable.** Nothing relies on it: the wet-laundry reminder is cancelled by washer power-off (`switch.kitchen_washing_machine_power`) or a state change instead.
 - **Welcome home greets even without a door opening.** After 10 min with no main-door event it carries on, so the greeting (07:00-23:00) and lights still run.
 - **Everyone left** and **Balcony door heating** have no vacation check, so they still run in vacation mode.

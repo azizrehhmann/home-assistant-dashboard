@@ -38,18 +38,17 @@ Confirmed with Aziz on 2026-11-21. Each physical device listed once (many also a
 | Studio | Meross presence sensor, Matter-over-Thread, 3 zones | Matter over Thread |
 | Studio | Roborock Q5 Pro (dock) | Roborock |
 | Studio | Echo Dot | Alexa Devices |
-| Balcony | Balcony lights (LEDVANCE SMART+ Wi-Fi plug, Tuya-based) | Tuya Local (Marketplace), fully local: the LEDVANCE app shows the local key (device → Home Assistant). Shown in HA as `light.balcony_lights` via *Change device type of a switch* |
+| Balcony | Balcony lights (LEDVANCE SMART+ Wi-Fi plug, Tuya-based) | LocalTuya (Marketplace, `xZetsubou/hass-localtuya`), fully local, no cloud account. Key from the LEDVANCE app (device → Home Assistant). `light.balcony_lights` (DP 1) + `sensor.balcony_lights_power` (DP 19) |
 | Living, Studio, Bedroom, Bathroom | tado° X radiator thermostats (temp + humidity) | tado X (community) + Matter |
 
 ## Pairing status (2026-11-25)
-**In Home Assistant:** all IKEA lights (including Living Room Light 2 and Studio Light), the remotes, door and motion sensors, the ALPSTUGA, the Meross presence sensor, tado X, the Roborock, the Siemens washer, the 3 Echo Dots, the Kasa lamp and the rice cooker plug.
+**In Home Assistant:** all IKEA lights (including Living Room Light 2 and Studio Light), the remotes, door and motion sensors, the ALPSTUGA, the Meross presence sensor, tado X, the Roborock, the Siemens washer, the 3 Echo Dots, the Kasa lamp, the rice cooker plug and the LEDVANCE balcony plug (paired 2026-12-12).
 
-**Still missing:** the LEDVANCE balcony plug, the Philips HTL3320 soundbar, and the Hisense TV as a media player (on/off already works through Alexa).
+**Still missing:** the Philips HTL3320 soundbar, and the Hisense TV as a media player (on/off already works through Alexa).
 
 ## Open items
 - Heating comparison: `ista_compare` custom component adds `sensor.ista_heating_vs_average` (vs ista's average comparable user, from the core ista EcoTrend data).
 - Electricity: Rabot Energy account via the unofficial `rabot_account` integration (cost and billing only; no live meter data yet, see `gaps.md`).
-- Pair the LEDVANCE balcony plug: Tuya Local with the key from the LEDVANCE app (see `deploy.md` C4).
 - Govee fan offline and H5075 thermometers need Bluetooth (adapter or Govee gateway).
 - Philips HTL3320 soundbar: no HA route chosen yet.
 - Hisense TV as a real media player (today: on/off via Alexa only).
