@@ -1,6 +1,6 @@
 # Deployment guide: every device into Home Assistant
 
-> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. LEDVANCE balcony plug (2026-12-12). Left: Govee TV lights, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
+> **Status as of 2026-11-25.** Done: HA Green running, IKEA devices paired straight over Matter (DIRIGERA removed), Thread via the SONOFF Dongle Max, tado X, Roborock, washer, Echo Dots, Kasa plugs, live "Liquid Glass" dashboard, automations. LEDVANCE balcony plug (2026-12-12). Claude voice agent via the "Jarvis Home" Alexa skill (2026-12-12). Left: Govee TV lights, Philips HTL3320, Hisense TV as media player. The checklist below is the original plan, kept as history.
 
 
 Target: **Home Assistant Green**, HA **2026.11 or newer**. Researched 2026-11-21; sources at the end.
@@ -262,6 +262,43 @@ The dashboard and packages use these IDs. For each one: Settings → Entities �
 4. [ ] Delete old IKEA/DIRIGERA devices in the Alexa app that no longer work, so names don't clash.
 - Try: "Alexa, turn on the studio lamp", "Alexa, turn on movie mode", "Alexa, set bedroom heating to 21 degrees", "Alexa, start Robot".
 - To add something later: Settings → Voice assistants → Expose.
+
+## Phase F3: Claude as the voice brain: Alexa skill "Jarvis Home" (done 2026-12-12)
+"Alexa, ask Jarvis Home …" sends the question to HA's Assist, answered by Claude Haiku 5.5 with device control and web search; the Echo reads the reply in Alexa's voice. Plain "Alexa, …" still goes to Amazon.
+
+### A. Claude in Home Assistant
+1. [x] Anthropic API key from console.anthropic.com (billed per use; separate from a Claude.ai subscription) → Settings → Devices & services → Add integration → **Anthropic**. Entry "Claude", conversation entity `conversation.claude_conversation`.
+2. [x] Conversation agent options (Claude conversation → reconfigure): AI tools = Device control (Assist) only; model `claude-haiku-5-5`; caching = prompt; max tokens 2000 (500 was too low: multi-device commands hit the limit); thinking disabled; effort low; web search on, max 2 searches, include home location; web fetch and code execution off.
+3. [x] Instructions:
+```
+You are the voice assistant for Aziz's home, speaking through Amazon Echo speakers.
+Your reply is read aloud, so answer in one to three short sentences of plain text: no lists, markdown, emoji, URLs or source citations.
+Reply in the language the question was asked in.
+When asked to control the home, do it, then confirm briefly what you did. If a request is unclear or no matching device is exposed, say so instead of guessing.
+Answer general questions truthfully; if you are not sure, say so.
+Use web search only for things that change or that you can't know: news, opening hours, sports results, prices, events. Search once, then answer; don't search for home questions or general knowledge.
+```
+4. [x] Voice assistant "Home Assistant Link" (the preferred Assist pipeline): conversation agent = Claude, "Prefer handling commands locally" on, so simple commands stay local and fast.
+5. [x] Combined room temperatures ("Combine the state of several sensors" / min_max helpers, 1 decimal, assigned to their areas):
+   - `sensor.living_room_temperature_combined`: median of `sensor.living_room_temperature_2` (tado), `sensor.air_quality_temperature` (ALPSTUGA, reads ~2 ° high), `sensor.echo_living_room_temperature`
+   - `sensor.kitchen_temperature_combined`: mean of `sensor.echo_kitchen_temperature`, `sensor.kitchen_thermometer_temperature` (Govee, offline until Bluetooth)
+   - `sensor.bathroom_temperature_combined`: mean of `sensor.bathroom_temperature_2` (tado), `sensor.bathroom_thermometer_temperature` (Govee, offline)
+   - Studio and Bedroom use the tado sensors `sensor.studio_temperature_2`, `sensor.bedroom_temperature_2`. The Matter and tado readings of a room come from the same radiator thermostat chip, so they are not averaged.
+6. [x] Exposed to Assist (Settings → Voice assistants → Expose; separate from the Alexa list, which was not changed): trimmed from 124 to 81 entities, one temperature per room. Removed: the 15 `light.tv_lights_segment_*`, the 4 `climate.*_matter`, the Matter copies `sensor.{living_room,studio,bedroom,bathroom}_{temperature,humidity}`, the 8 `sensor.vanne_*_device_temperature` / `_temperature_offset`, the 5 child-lock switches, `media_player.web_chrome_on_mac`, `media_player.muhammads_laptop`, and the individual temperature sensors that feed the combined ones. Added: `script.good_night`, `script.away`, `input_boolean.wake_up_enabled`, the 3 combined sensors.
+
+### B. The Alexa skill
+Amazon stopped new Alexa-hosted skills on 2026-12-08, so the skill runs on AWS Lambda: github.com/fabianosan/HomeAssistantAssistAWS v0.40 (`lambda_functions_v0.40.zip`). The AWS account is on the Free plan, which locks it to Europe (Stockholm) eu-north-1, and Alexa can't invoke Lambda ARNs there. So the function is called through a Lambda Function URL and the skill uses an HTTPS endpoint, with the wrapper `ha/alexa_skill/url_handler.py`.
+1. [x] **Alexa Developer Console** → Create skill "Home Assistant Claude", English (US), Other → Custom → Provision your own → Start from Scratch. Invocation name `jarvis home`. Interaction Model → JSON Editor: drop in `doc/interactionModels.json` from the repo. Interfaces: Alexa Presentation Language on, Hub Round off.
+2. [x] **AWS Lambda** (eu-north-1): function `HomeAssistantAssist`, Python 3.12, x86_64. Trigger: Alexa Skills Kit with the skill ID. Code: upload the release zip with `url_handler.py` added (`zip lambda_functions_v0.40.zip url_handler.py`), Runtime settings → Handler `url_handler.handler`. Timeout 30 s.
+3. [x] Environment variables: `home_assistant_url` = `<your remote URL>` (HA Cloud remote address, no trailing slash), `home_assistant_agent_id` = `conversation.claude_conversation`, `home_assistant_language` = `en`, `alexa_skill_id` = the skill ID.
+4. [x] Configuration → Function URL → Auth type NONE (the wrapper only answers this skill's fresh requests, and nothing reaches HA without the account-linking token).
+5. [x] Skill → Endpoint: HTTPS, Default Region = the Function URL, certificate option "sub-domain of a domain that has a wildcard certificate from a certificate authority". Save, Build skill.
+6. [x] Account linking: Auth Code Grant; Web Authorization URI `<your remote URL>/auth/authorize`; Access Token URI `<your remote URL>/auth/token`; Client ID `https://layla.amazon.com/` (fallback `https://pitangui.amazon.com/`); Secret any text; Authentication scheme "Credentials in request body"; scope, domains, expiry empty. Save, Build skill.
+7. [x] **Alexa app** → More → Skills & Games → Your Skills → Dev → Home Assistant Claude → Enable, log in to HA.
+- Try: "Alexa, ask Jarvis Home how warm it is in the living room", "…which windows are open?", "…turn off all lights except the bedside lamps", "…what's the news today?". "Alexa, open Jarvis Home" keeps the conversation going.
+- Troubleshooting: "There was a problem with the requested skill's response" with no CloudWatch log group means Alexa never reached the function (wrong endpoint, or Lambda region not supported). Test the Function URL with a POST: a wrong skill ID must return 403 `wrong skill`.
+- [ ] To do: account linking was done with the admin user. Create a non-admin HA user "Alexa skill" (Settings → People → Users, Administrator off), then disable and re-enable the skill in the Alexa app and log in as that user.
+- If the AWS account is ever upgraded to the paid plan, the function can move to eu-west-1 and the skill can use the plain Lambda ARN endpoint with handler `lambda_function.lambda_handler` instead.
 
 ## Phase G: final check
 
