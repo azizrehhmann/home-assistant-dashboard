@@ -5,7 +5,7 @@
 2. Home (fallback): ha/dashboards/home.yaml with built-in cards; tiles for missing entities become placeholders.
 Usage: python3 tools/deploy_dashboard.py
 """
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 from pathlib import Path
 import yaml
 
@@ -39,9 +39,17 @@ ws({"type": "lovelace/config/save", "url_path": url, "config": cfg})
 print("saved; placeholders for", len(missing), "missing entities:", sorted(set(missing)))
 
 ssh = ["-i", str(Path("~/.ssh/ha_green").expanduser())]
-subprocess.run(["ssh", *ssh, "root@192.168.178.57", "mkdir -p /config/www/liquid-glass/animations"], check=True)
+if os.environ.get("SSH_PROXY"):
+    ssh += ["-o", f"ProxyCommand={os.environ['SSH_PROXY']}"]
+subprocess.run(["ssh", *ssh, "root@192.168.178.57", "mkdir -p /config/www/liquid-glass/animations /config/www/liquid-glass/mockup-assets"], check=True)
 subprocess.run(["scp", "-q", *ssh, str(ROOT / "dashboard/index.html"), "root@192.168.178.57:/config/www/liquid-glass/index.html"], check=True)
 subprocess.run(["scp", "-q", *ssh, *map(str, sorted((ROOT / "dashboard/animations").glob("*.json"))), "root@192.168.178.57:/config/www/liquid-glass/animations/"], check=True)  # lottie files, loaded by relative path
+flat = ROOT / "dashboard/flat-layout.js"
+if flat.exists():
+    subprocess.run(["scp", "-q", *ssh, str(flat), "root@192.168.178.57:/config/www/liquid-glass/flat-layout.js"], check=True)  # private layout (gitignored); page falls back gracefully without it
+assets = sorted((ROOT / "dashboard/mockup-assets").glob("*.jpg"))
+if assets:
+    subprocess.run(["scp", "-q", *ssh, *map(str, assets), "root@192.168.178.57:/config/www/liquid-glass/mockup-assets/"], check=True)
 if "liquid-glass" not in {d["url_path"] for d in ws({"type": "lovelace/dashboards/list"})}:
     ws({"type": "lovelace/dashboards/create", "url_path": "liquid-glass", "title": "Liquid Glass", "icon": "mdi:home-variant", "show_in_sidebar": True, "require_admin": False})
 ws({"type": "lovelace/config/save", "url_path": "liquid-glass", "config": {"strategy": {"type": "iframe", "url": f"/local/liquid-glass/index.html?v={int(time.time())}"}}})

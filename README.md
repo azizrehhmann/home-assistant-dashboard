@@ -1,9 +1,9 @@
 # Home Assistant Dashboard
 
-Rebuilding a flat's smart home on Home Assistant (HA Green) with a liquid-glass, iOS/macOS-style dashboard.
+Rebuilding a flat's smart home on Home Assistant (HA Green) with a **Stone & Sage** bento dashboard (auto light / warm dusk dark mode).
 
-- `dashboard/index.html`: single-file interactive mock (mock data). Open it in a browser.
-  It covers rooms, lights with warm/cool white and colour, tado heating, the Roborock with rooms, suction and passes, vacation mode, and a Three.js 3D floor plan.
+- `dashboard/index.html`: single-file interactive dashboard (Home · Rooms · Climate · Devices · More, plus `#style` for live design tokens and WCAG contrast checks). Open it directly in a browser for demo mode.
+  It covers a live code-drawn isometric apartment overview (powered by the local, gitignored `dashboard/flat-layout.js`, with an automatic floor-plan fallback without it), room views with warm/cool white and colour light sheets, arc-dial tado° heating with Boost countdowns, the Roborock with rooms/suction/passes, vacation mode, public transit departures, energy & heating cost tracking, automations, music, and a Three.js 3D floor plan.
 - `devices.md`: confirmed device inventory and the HA integration for each.
 - `Ikea/`, `Non-Ikea products/`, `Home layout.PNG`: source screenshots and the floor plan.
 

@@ -6,3 +6,9 @@ __pycache__/
 brag-output/
 Appliances/
 Design ideas/
+
+# Private flat layout, planner and robot map (local only)
+tools/flat-planner/
+
+# Private furniture layout used by the overview drawing (local only)
+dashboard/flat-layout.js
